@@ -126,6 +126,11 @@ export async function main(env = process.env, argv = process.argv.slice(2)) {
   console.log(`Modrinth: ${mrProject.title} (${mrProject.slug}), ${mrExisting.size} versions`);
   console.log(`CurseForge: ${cfProject.data.name} (${cfProject.data.slug}), ${cfExisting.size} files`);
 
+  const differing = [];
+  const differs = (message) => {
+    if (!dryRun || env.PLAN_STRICT === "true") throw new Error(message);
+    differing.push(message);
+  };
   const plan = targets.map((t) => {
     if (!mrGameVersions.has(t.gv)) throw new Error("Modrinth has no game version " + t.gv);
     if (!mrLoaders.has(t.loader)) throw new Error("Modrinth has no loader " + t.loader);
@@ -134,11 +139,13 @@ export async function main(env = process.env, argv = process.argv.slice(2)) {
     const mrNumber = `${version}+${t.loader}-${t.gv}`;
     const mrOld = mrExisting.get(mrNumber);
     if (mrOld && !mrOld.files.some((f) => f.primary && f.hashes.sha1 === sha1)) {
-      throw new Error("Existing Modrinth version differs; inspect before retry: " + mrNumber);
+      // A dry run of a version that is already out rebuilds jars that can differ byte for byte; report it, since a
+      // real run would stop here. A real release needs a new version number.
+      differs("Existing Modrinth version differs; inspect before retry: " + mrNumber);
     }
     const cfOld = cfExisting.get(t.file);
     if (cfOld && !cfOld.hashes.some((h) => h.algo === 1 && h.value === sha1)) {
-      throw new Error("Existing CurseForge file differs; inspect before retry: " + cfOld.id);
+      differs("Existing CurseForge file differs; inspect before retry: " + cfOld.id);
     }
     return {
       ...t,
@@ -157,6 +164,7 @@ export async function main(env = process.env, argv = process.argv.slice(2)) {
     );
   }
   if (dryRun) {
+    for (const message of differing) console.log("::warning::" + message + " (a real run stops here; release a new version)");
     console.log("Dry run: every target resolved, nothing uploaded.");
     return;
   }

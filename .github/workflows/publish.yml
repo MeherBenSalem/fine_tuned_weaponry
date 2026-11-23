@@ -153,6 +153,8 @@ jobs:
           CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID || '1150827' }}
           VERSION: ${{ steps.ver.outputs.version }}
           JAR_LIST: ${{ steps.jars.outputs.list }}
+          # A real run stops here if a file already on a store differs; a dry run only warns about it.
+          PLAN_STRICT: ${{ inputs.dry_run != 'true' }}
         run: node scripts/upload_platforms.mjs --dry-run
 
       - name: Same-day guard (again, right before upload)
