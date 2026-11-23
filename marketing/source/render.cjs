@@ -13,6 +13,11 @@ const url = (file) => 'file://' + file;
 const shot = (name) => url(path.join(shots, name));
 const source = (name) => url(path.join(__dirname, name));
 
+// The supported Minecraft versions and loaders (NightBeam convention: 1.20.1 Fabric + Forge; 1.21.1, 26.2 and 26.3
+// Fabric + NeoForge). The banner shows these; keep them in step with the Downloads table in curseforge/description.md.
+const VERSIONS = ['1.20.1', '1.21.1', '26.2', '26.3'];
+const LOADERS = ['Fabric', 'Forge', 'NeoForge'];
+
 const css = `
 @font-face { font-family: Cinzel; src: url('${url(path.join(fonts, 'cinzel_bold.ttf'))}'); }
 @font-face { font-family: Garamond; src: url('${url(path.join(fonts, 'eb-garamond.ttf'))}'); }
@@ -107,8 +112,8 @@ const assets = {
       <div class="display gold glow" style="font-size:96px;line-height:1.04;margin:20px 0 24px;white-space:nowrap">Runeborn</div>
       <div class="rule" style="width:640px;margin-bottom:26px"></div>
       <div style="font-size:36px;color:var(--header);line-height:1.3">Rune levels. Seventy-four armaments.<br>Seven Sovereigns.</div>
-      <div style="margin-top:36px"><span class="pill">Fabric</span><span class="pill">Forge</span><span class="pill">NeoForge</span>
-        <span style="font-size:24px;color:var(--dim);margin-left:8px">1.20.1 · 1.21.1 · 26.2 · 26.3</span></div>
+      <div style="margin-top:36px">${LOADERS.map((l) => `<span class="pill">${l}</span>`).join('')}
+        <span style="font-size:24px;color:var(--dim);margin-left:8px">${VERSIONS.join(' · ')}</span></div>
     </div>`),
 
   icon: () => page(512, 512, `
