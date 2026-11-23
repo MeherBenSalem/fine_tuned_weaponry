@@ -7,8 +7,10 @@ Listing copy and artwork for CurseForge and Modrinth. Nothing here ships in the 
 | File | Use |
 | --- | --- |
 | [`curseforge/description.md`](curseforge/description.md) | Full project description (Markdown; also works on Modrinth) |
-| [`curseforge/summary.txt`](curseforge/summary.txt) | Short project summary (209 characters) |
-| [`../patchnotes/3.0.0.md`](../patchnotes/3.0.0.md) | File changelog used by the publish workflow |
+| [`curseforge/summary.txt`](curseforge/summary.txt) | Short project summary (133 characters) |
+| [`modrinth/description.md`](modrinth/description.md) | Modrinth description, made from the CurseForge copy by `python3 tools/make_modrinth_md.py .` (the Gallery section becomes a pointer to the project's Gallery tab) |
+| [`modrinth/summary.txt`](modrinth/summary.txt) | Modrinth summary (the same text) |
+| [`../patchnotes/`](../patchnotes/) | One file changelog per release (`<version>.md`), used by the publish workflow |
 
 Image links in the description point at
 `raw.githubusercontent.com/MeherBenSalem/fine_tuned_weaponry/main/marketing/images/...`, so they work
@@ -98,6 +100,14 @@ NODE_PATH="$(npm root -g)" node marketing/source/render.cjs banner icon  # selec
 - `source/blade.png` is the crowned colossal sword sprite used in the mod icon (`tools/assetgen`).
 - `source/fonts/` holds Cinzel and EB Garamond with their SIL Open Font License 1.1 texts. The script
   uses only the files in `source/` and the screenshots.
+
+## Supported versions
+
+Only the NightBeam convention's targets are listed: 1.20.1 (Fabric, Forge) and 1.21.1, 26.2, 26.3 (Fabric,
+NeoForge). They appear only in `VERSIONS` and `LOADERS` at the top of `source/render.cjs` (the banner), the
+Downloads & Compatibility table and the opening paragraph of `curseforge/description.md` (its FAQ names no versions
+today; keep it that way or keep it in step). After changing the CurseForge copy,
+run `python3 tools/make_modrinth_md.py .` to refresh `modrinth/`, and re-render the banner.
 
 ## Wording
 

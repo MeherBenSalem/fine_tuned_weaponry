@@ -123,28 +123,55 @@ Operators can use `/runeborn runes add|set`, `/runeborn attribute <attr> <value>
 ```
 core/       Pure Java: stats, catalog, damage math, network format, UI screens and HUD (no Minecraft)
 shared/     Gameplay on Minecraft APIs that are stable across 1.20.1 to 26.3, plus all assets
-versions/   One Gradle workspace per Minecraft version (common + loader projects)
-  1.20.1/   Forge + Fabric, Java 17
-  1.21.1/   NeoForge + Fabric, Java 21
-  26.2/     NeoForge + Fabric, Java 25
-  26.3/     NeoForge + Fabric, Java 25
+versions/   One Gradle workspace per Minecraft version (common + loader projects, own wrapper)
 tools/      Asset generator (sprites, models, lang, recipes) and the core test runner
+scripts/    Target checks (check_targets.py), the same-day release guard and the upload script
 ```
 
 Each version's `common/` adds `core/` and `shared/` as source roots, and supplies the per-version
 `Compat` and `Platform` classes, items, mixins and client rendering.
 
+### Supported versions
+
+These are the only supported targets (the NightBeam convention): 8 jars per release, all with the same version.
+
+| Minecraft | Loaders | Java | Folder |
+| --- | --- | --- | --- |
+| 1.20.1 | Forge, Fabric | 17 bytecode (build on 21) | `versions/1.20.1/{common,forge,fabric}` |
+| 1.21.1 | NeoForge, Fabric | 21 | `versions/1.21.1/{common,neoforge,fabric}` |
+| 26.2 | NeoForge, Fabric | 25 | `versions/26.2/{common,neoforge,fabric}` |
+| 26.3 | NeoForge, Fabric | 25 | `versions/26.3/{common,neoforge,fabric}` |
+
+### Building
+
 ```bash
-tools/test-core.sh                                   # core unit tests (JDK 17+)
-cd versions/1.21.1 && ./gradlew :fabric:build :neoforge:build
-cd versions/1.20.1 && ./gradlew :forge:build :fabric:build
-cd versions/26.3   && ./gradlew :fabric:build :neoforge:build   # Gradle must run on JDK 25
+./gradlew buildAll                                   # core tests, every workspace, then the 8 jars into releases/
+tools/test-core.sh                                   # core unit tests only (JDK 17+; also ./gradlew testCore)
+cd versions/1.20.1 && ./gradlew :forge:build :fabric:build      # Gradle on Java 21 (Java 17 toolchain)
+cd versions/1.21.1 && ./gradlew :fabric:build :neoforge:build   # Java 21
+cd versions/26.3   && ./gradlew :fabric:build :neoforge:build   # Gradle must run on JDK 25 (the same for 26.2)
 python3 tools/assetgen/generate.py                   # after changing the catalog (needs Pillow)
 ```
 
+The root build hands the 26.x workspaces `JAVA_HOME_25_X64` (or `-Pjava25Home=<jdk>`) and the others
+`JAVA_HOME_21_X64` (or `-Pjava21Home=<jdk>`); without them each workspace uses the current `JAVA_HOME`.
+Jars land in `versions/<minecraft>/<loader>/build/libs/runeborn-<loader>-<minecraft>-<version>.jar`. Every
+workspace's `gradle.properties` carries the same `version=` (`./gradlew checkVersions`; set it with
+`./gradlew syncVersion -PmodVersion=x.y.z`). `python3 scripts/check_targets.py workspaces` checks the targets, the
+shared version and the metadata ranges. Release notes for a version live in `patchnotes/<version>.md`.
+
 To run the in-game self-test on a dedicated server, set `RUNEBORN_SELFTEST=1` and run
-`./gradlew :<loader>:runServer`. To get a scripted UI walkthrough with screenshots, set
+`./gradlew :<loader>:runServer` from a workspace folder. To get a scripted UI walkthrough with screenshots, set
 `RUNEBORN_UITEST=1` and run `./gradlew :<loader>:runClient` with a world named `uitest`.
+
+### Releasing
+
+CI (`.github/workflows/ci.yml`) runs the core tests and builds all 8 jars on every push to `main` that touches the
+build. Publishing to Modrinth and CurseForge is `.github/workflows/publish.yml`, run by hand (`version`, `dry_run`) or
+by a `v*.*.*` tag; it never runs on a plain push. It refuses a second release of the mod on the same day
+(Africa/Tunis), builds the jars from source, and fails unless exactly the 8 jars are found. A dry run builds and
+resolves every upload without uploading anything. It needs the secrets `MODRINTH_TOKEN`, `CURSEFORGE_TOKEN`,
+`CURSEFORGE_API_KEY` and the variables `MODRINTH_ID`, `CURSEFORGE_ID` (it falls back to this project's IDs).
 
 ## Contributing
 

@@ -19,7 +19,14 @@ Thank you for your interest in Runeborn.
 ```bash
 tools/test-core.sh                                    # core tests
 cd versions/<mc> && ./gradlew :fabric:build :<neoforge|forge>:build
+./gradlew buildAll                                    # from the root: core tests, all four workspaces, the 8 jars in releases/
+python3 scripts/check_targets.py workspaces           # the 8 targets, one shared version, metadata ranges
+node --test scripts/*.test.mjs                        # if you touched scripts/
 ```
+
+Only the 8 supported targets are built: 1.20.1 Forge + Fabric, and NeoForge + Fabric for 1.21.1, 26.2 and 26.3.
+Every `versions/<mc>/gradle.properties` carries the same `version=`; change it for all of them with
+`./gradlew syncVersion -PmodVersion=x.y.z`.
 
 If you change weapons, materials, bosses or English strings in `core/`, re-run
 `python3 tools/assetgen/generate.py` and commit the regenerated assets. The core tests fail when

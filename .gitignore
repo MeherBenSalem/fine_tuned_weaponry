@@ -1,40 +1,71 @@
-# eclipse
-bin
-*.launch
-.settings
-.metadata
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Eclipse
+.metadata/
+.settings/
 .classpath
 .project
+bin/
+eclipse/
+*.launch
 
-# idea
-out
-*.ipr
-*.iws
-*.iml
+# IntelliJ IDEA
 .idea/*
 !.idea/scopes
+*.iws
+*.iml
+*.ipr
+out/
 
-# gradle
-build
-.gradle
-
-# other
-eclipse
-run
-
-# vscode (local launch configs may contain machine paths)
+# VS Code / Cursor
 .vscode/
+*.code-workspace
+.cursor/
 
-# env / secrets
+# MacOS
+.DS_Store
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Logs
+logs/
+*.log
+build_log.txt
+build_output.txt
+dep_warning.txt
+debug.log
+
+# Run folders
+run/
+runs/
+/test/
+
+# Archives / built artifacts (no jars are committed: CI and Publish build the 8 release jars into releases/)
+*.jar
+releases/
+*.war
+*.zip
+*.tar
+*.tar.gz
+dist/
+
+# Keep the Gradle wrapper jar
+!**/gradle/wrapper/gradle-wrapper.jar
+
+# Env / secrets
 .env
 .env.*
+!.env.example
 
-# OS
-.DS_Store
-Thumbs.db
+# Temp
+input.txt
+output.txt
 
-# logs and local artifacts
-*.log
-releases/
-runs
+# Python
 __pycache__/

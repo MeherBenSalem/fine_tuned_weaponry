@@ -1,13 +1,24 @@
-# Publish Runeborn to CurseForge + Modrinth on version tags.
+# Publish Runeborn to CurseForge + Modrinth (NightBeam convention).
 #
-# Secrets: MODRINTH_TOKEN, CURSEFORGE_TOKEN, CURSEFORGE_API_KEY
-# Variables (optional): MODRINTH_ID (default ENwBoUVH), CURSEFORGE_ID (default 1150827)
+# Runs only by hand (workflow_dispatch) or on a v*.*.* tag; a push to main never releases anything.
+# Builds exactly the 8 convention jars from source with the root ./gradlew buildAll (the workspaces under versions/
+# must already be at <version>): Forge + Fabric for 1.20.1, NeoForge + Fabric for 1.21.1, 26.2 and 26.3.
+# The run fails unless all 8 runeborn-<loader>-<minecraft>-<version>.jar files exist and nothing else.
+# scripts/upload_platforms.mjs uploads them: Fabric API required on Fabric, RPG Attribute System optional on every
+# build, release notes from patchnotes/<version>.md (else CHANGELOG.md). It resolves every store id before the
+# first upload (the "Plan uploads" step does only that, and runs on dry runs too), and re-running is safe: files that
+# already exist with the same hash are skipped.
 #
-# Usage: set version= in every versions/*/gradle.properties, add patchnotes/<version>.md, then
-#   git tag v3.0.0 && git push origin v3.0.0
-# Builds 8 jars: Forge + Fabric for 1.20.1, NeoForge + Fabric for 1.21.1, 26.2 and 26.3.
-# Every store id is resolved before the first upload; dry_run stops there.
-# Re-running is safe: files that already exist with the same hash are skipped.
+# Same-day guard (NightBeam convention): scripts/same_day_guard.mjs stops the run if this mod already had a
+# release today (Africa/Tunis day), on Modrinth, CurseForge or an earlier Publish run. A dry run only reports it.
+# It runs before building and again right before the upload, whatever the inputs below say.
+#
+# Repo secrets: MODRINTH_TOKEN, CURSEFORGE_TOKEN, CURSEFORGE_API_KEY
+# Repo variables: MODRINTH_ID (ENwBoUVH), CURSEFORGE_ID (1150827); the workflow falls back to these IDs if unset
+#
+# Usage: ./gradlew syncVersion -PmodVersion=x.y.z, add patchnotes/x.y.z.md, push to main, wait for CI, then
+#   prove it:  gh workflow run publish.yml -f version=x.y.z -f dry_run=true
+#   release:   gh workflow run publish.yml -f version=x.y.z   (or: git tag vx.y.z && git push origin vx.y.z)
 
 name: Publish
 
@@ -25,106 +36,101 @@ on:
         required: false
         default: "false"
 
-permissions:
-  contents: read
-
+# One Publish at a time per repo, so two runs can't both pass the same-day guard.
 concurrency:
-  group: publish
+  group: publish-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build ${{ matrix.mc }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: true
-      matrix:
-        include:
-          - mc: '1.20.1'
-            java: '17'
-            gradle_java: '21'
-            tasks: ':forge:build :fabric:build'
-          - mc: '1.21.1'
-            java: '21'
-            gradle_java: '21'
-            tasks: ':neoforge:build :fabric:build'
-          - mc: '26.2'
-            java: '25'
-            gradle_java: '25'
-            tasks: ':neoforge:build :fabric:build'
-          - mc: '26.3'
-            java: '25'
-            gradle_java: '25'
-            tasks: ':neoforge:build :fabric:build'
-    defaults:
-      run:
-        working-directory: versions/${{ matrix.mc }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: |
-            ${{ matrix.java }}
-            ${{ matrix.gradle_java }}
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      - name: Build
-        run: |
-          chmod +x gradlew
-          ./gradlew ${{ matrix.tasks }} --no-daemon \
-            -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: jars-${{ matrix.mc }}
-          path: |
-            versions/${{ matrix.mc }}/*/build/libs/runeborn-*.jar
-            !versions/${{ matrix.mc }}/*/build/libs/*-sources.jar
-            !versions/${{ matrix.mc }}/common/build/libs/*
-          if-no-files-found: error
-
   publish:
-    needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
 
       - name: Resolve version
         id: ver
         shell: bash
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
         run: |
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          elif [[ -n "${{ inputs.version }}" ]]; then
-            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$VERSION_INPUT" ]]; then
+            echo "version=${VERSION_INPUT#v}" >> "$GITHUB_OUTPUT"
           else
             echo "Provide a v*.*.* tag or workflow_dispatch version" >&2
             exit 1
           fi
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          pattern: jars-*
-          path: dist
-          merge-multiple: true
+          node-version: "22"
 
-      - name: Check release jars
-        id: jars
+      - name: Test publisher scripts
+        run: node --test scripts/*.test.mjs
+
+      - name: Same-day guard
+        env:
+          MODRINTH_ID: ${{ vars.MODRINTH_ID || 'ENwBoUVH' }}
+          CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID || '1150827' }}
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PUBLISH_WORKFLOW: publish.yml
+          UPLOAD_STEP: Upload Modrinth + CurseForge
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: node scripts/same_day_guard.mjs
+
+      - name: Check targets and version
         shell: bash
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
-          VERSION="${{ steps.ver.outputs.version }}"
-          # Artifacts keep their loader/build/libs folders; gather the jars (unique names) in one place.
-          mkdir -p release
-          find dist -type f -name "runeborn-*-${VERSION}.jar" -exec cp {} release/ \;
-          mapfile -t JARS < <(find release -type f -name "runeborn-*-${VERSION}.jar" | sort)
-          printf '%s\n' "${JARS[@]}"
-          if [ ${#JARS[@]} -ne 8 ]; then
-            echo "Expected 8 release jars for ${VERSION}, found ${#JARS[@]} (does gradle.properties match the tag?)" >&2
+          set -euo pipefail
+          python3 scripts/check_targets.py workspaces
+          ws_version="$(python3 scripts/check_targets.py version)"
+          if [ "$ws_version" != "$VERSION" ]; then
+            echo "::error::The workspaces are at ${ws_version}, not ${VERSION}. Bump them first (./gradlew syncVersion -PmodVersion=${VERSION})."
             exit 1
           fi
+
+      # 21 stays JAVA_HOME (Gradle for the root build, 1.20.1 and 1.21.1); 17 is the 1.20.1 toolchain; the root
+      # build hands 26.x JAVA_HOME_25_X64.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+            21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: |
+          chmod +x gradlew tools/test-core.sh versions/1.20.1/gradlew versions/1.21.1/gradlew versions/26.2/gradlew versions/26.3/gradlew
+          ./gradlew buildAll --no-daemon
+
+      - name: Verify release jars
+        id: jars
+        shell: bash
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Exactly the 8 convention jars, one per loader + Minecraft pair, or the run stops here.
+          python3 scripts/check_targets.py jars --version "$VERSION" --dir releases --list-file jar-list.txt
+          mkdir -p release
+          xargs -a jar-list.txt cp -f -t release/
+          mapfile -t JARS < <(find release -type f -name "runeborn-*-${VERSION}.jar" | sort)
+          if [ ${#JARS[@]} -ne 8 ]; then
+            echo "::error::Expected 8 release jars for ${VERSION}, found ${#JARS[@]}" >&2
+            exit 1
+          fi
+          JAR_LIST="$(printf '%s\n' "${JARS[@]}")" VERSION="$VERSION" node scripts/upload_platforms.mjs --names-only
           EOF=$(dd if=/dev/urandom bs=15 count=1 status=none | base64)
           echo "list<<$EOF" >> "$GITHUB_OUTPUT"
           printf '%s\n' "${JARS[@]}" >> "$GITHUB_OUTPUT"
@@ -137,195 +143,42 @@ jobs:
           path: release/runeborn-*-${{ steps.ver.outputs.version }}.jar
           if-no-files-found: error
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Upload CurseForge + Modrinth
+      # Read-only: resolves every store id, existing file and game version, uploads nothing. Runs on dry runs too.
+      - name: Plan uploads
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
           MODRINTH_ID: ${{ vars.MODRINTH_ID || 'ENwBoUVH' }}
           CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID || '1150827' }}
-          DRY_RUN: ${{ inputs.dry_run == 'true' }}
+          VERSION: ${{ steps.ver.outputs.version }}
+          JAR_LIST: ${{ steps.jars.outputs.list }}
+        run: node scripts/upload_platforms.mjs --dry-run
+
+      - name: Same-day guard (again, right before upload)
+        if: ${{ inputs.dry_run != 'true' }}
+        env:
+          MODRINTH_ID: ${{ vars.MODRINTH_ID || 'ENwBoUVH' }}
+          CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID || '1150827' }}
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PUBLISH_WORKFLOW: publish.yml
+          UPLOAD_STEP: Upload Modrinth + CurseForge
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: node scripts/same_day_guard.mjs
+
+      - name: Upload Modrinth + CurseForge
+        if: ${{ inputs.dry_run != 'true' }}
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+          MODRINTH_ID: ${{ vars.MODRINTH_ID || 'ENwBoUVH' }}
+          CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID || '1150827' }}
           VERSION: ${{ steps.ver.outputs.version }}
           JAR_LIST: ${{ steps.jars.outputs.list }}
         shell: bash
         run: |
           set -euo pipefail
-          for v in MODRINTH_TOKEN CURSEFORGE_TOKEN CURSEFORGE_API_KEY; do
-            test -n "${!v:-}" || { echo "Missing secret $v" >&2; exit 1; }
-          done
-          node <<'NODE'
-          const fs = require('fs');
-          const path = require('path');
-          const crypto = require('crypto');
-          const version = process.env.VERSION;
-          const dryRun = process.env.DRY_RUN === 'true';
-          const jars = process.env.JAR_LIST.split(/\n/).map(s => s.trim()).filter(Boolean);
-
-          // Release notes: patchnotes/<version>.md, else the changelog.
-          const notes = [`patchnotes/${version}.md`, 'CHANGELOG.md'].find((f) => fs.existsSync(f));
-          const changelog = notes ? fs.readFileSync(notes, 'utf8') : `Release ${version}`;
-
-          // Fabric builds need Fabric API. RPG Attribute System (listed as "Remnants | RPG Stats,
-          // Skills & Progression") is optional on every build and unlocks shrine leveling.
-          // CurseForge rejects a relation projectID sent as a string, so these stay integers.
-          const MODRINTH_DEPS = { fabricApi: 'P7dR8mSH', ras: 'd85UTOuq' };
-          const CURSEFORGE_DEPS = {
-            fabricApi: { slug: 'fabric-api', projectID: 306612 },
-            ras: { slug: 'remnants-rpg-stats-skills-progression', projectID: 1079687 },
-          };
-          const LOADERS = { fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge' };
-
-          function detect(jar) {
-            const m = path.basename(jar).match(/^runeborn-(fabric|forge|neoforge)-(\d+\.\d+(?:\.\d+)?)-(.+)\.jar$/);
-            if (!m || m[3] !== version) throw new Error('Unexpected release artifact: ' + jar);
-            return { loader: m[1], gv: m[2] };
-          }
-          const hash = (jar, algorithm) => crypto.createHash(algorithm).update(fs.readFileSync(jar)).digest('hex');
-
-          async function getJson(url, headers, what) {
-            const res = await fetch(url, { headers });
-            if (!res.ok) throw new Error(`${what}: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
-            return res.json();
-          }
-          // The legacy Upload API answers with flat rows; tolerate a {data} wrapper or grouped rows.
-          function rows(payload) {
-            const data = payload?.data ?? payload;
-            if (!Array.isArray(data)) return [];
-            return data.flatMap(e => Array.isArray(e?.versions)
-              ? e.versions.map(v => ({ ...v, gameVersionTypeID: v.gameVersionTypeID ?? e.type })) : [e]);
-          }
-
-          (async () => {
-            const targets = jars.map(jar => ({ jar, file: path.basename(jar), ...detect(jar) }));
-            const seen = new Set();
-            for (const t of targets) {
-              if (seen.has(t.loader + t.gv)) throw new Error('Duplicate artifact for ' + t.loader + ' ' + t.gv);
-              seen.add(t.loader + t.gv);
-            }
-
-            // ---- Plan: resolve every store id before any upload, so a bad tag, token or game
-            // version cannot leave one store published and the other not.
-            const mrAuth = { Authorization: process.env.MODRINTH_TOKEN };
-            const mrProject = await getJson(`https://api.modrinth.com/v2/project/${process.env.MODRINTH_ID}`, mrAuth, 'Modrinth project');
-            const mrExisting = new Map((await getJson(`https://api.modrinth.com/v2/project/${process.env.MODRINTH_ID}/version`,
-              mrAuth, 'Modrinth versions')).map(v => [v.version_number, v]));
-            const mrGameVersions = new Set((await getJson('https://api.modrinth.com/v2/tag/game_version', {}, 'Modrinth game versions'))
-              .map(v => v.version));
-            const mrLoaders = new Set((await getJson('https://api.modrinth.com/v2/tag/loader', {}, 'Modrinth loaders')).map(l => l.name));
-
-            const cfAuth = { 'X-Api-Token': process.env.CURSEFORGE_TOKEN };
-            const cfTypes = rows(await getJson('https://minecraft.curseforge.com/api/game/version-types', cfAuth, 'CurseForge version types'));
-            const cfVersions = rows(await getJson('https://minecraft.curseforge.com/api/game/versions', cfAuth, 'CurseForge game versions'));
-            function cfVersion(name, typeSlug) {
-              const types = cfTypes.filter(t => t.slug === typeSlug);
-              if (types.length !== 1) throw new Error(`CurseForge version type ${typeSlug}: ${types.length} matches`);
-              const hits = cfVersions.filter(v => v.gameVersionTypeID === types[0].id && v.name === name);
-              if (hits.length !== 1) throw new Error(`CurseForge ${typeSlug} / ${name}: ${hits.length} matches`);
-              return hits[0].id;
-            }
-            const cfEnvironments = [cfVersion('Client', 'environment'), cfVersion('Server', 'environment')];
-            const cfProject = await getJson(`https://api.curseforge.com/v1/mods/${process.env.CURSEFORGE_ID}`,
-              { 'x-api-key': process.env.CURSEFORGE_API_KEY }, 'CurseForge project');
-            const cfExisting = new Map();
-            for (let index = 0; ; index += 50) {
-              const page = await getJson(`https://api.curseforge.com/v1/mods/${process.env.CURSEFORGE_ID}/files?pageSize=50&index=${index}`,
-                { 'x-api-key': process.env.CURSEFORGE_API_KEY }, 'CurseForge files');
-              for (const file of page.data) cfExisting.set(file.fileName, file);
-              if (index + page.data.length >= page.pagination.totalCount || !page.data.length) break;
-            }
-            console.log(`Modrinth: ${mrProject.title} (${mrProject.slug}), ${mrExisting.size} versions`);
-            console.log(`CurseForge: ${cfProject.data.name} (${cfProject.data.slug}), ${cfExisting.size} files`);
-
-            const plan = targets.map(t => {
-              if (!mrGameVersions.has(t.gv)) throw new Error('Modrinth has no game version ' + t.gv);
-              if (!mrLoaders.has(t.loader)) throw new Error('Modrinth has no loader ' + t.loader);
-              const minecraftType = 'minecraft-' + t.gv.split('.').slice(0, 2).join('-');
-              const sha1 = hash(t.jar, 'sha1');
-              const mrNumber = `${version}+${t.loader}-${t.gv}`;
-              const mrOld = mrExisting.get(mrNumber);
-              if (mrOld && !mrOld.files.some(f => f.primary && f.hashes.sha1 === sha1)) {
-                throw new Error('Existing Modrinth version differs; inspect before retry: ' + mrNumber);
-              }
-              const cfOld = cfExisting.get(t.file);
-              if (cfOld && !cfOld.hashes.some(h => h.algo === 1 && h.value === sha1)) {
-                throw new Error('Existing CurseForge file differs; inspect before retry: ' + cfOld.id);
-              }
-              return {
-                ...t, sha1, mrNumber, mrDone: !!mrOld, cfDone: !!cfOld,
-                name: `Runeborn ${version} · ${LOADERS[t.loader]} · ${t.gv}`,
-                cfGameVersions: [cfVersion(t.gv, minecraftType), cfVersion(LOADERS[t.loader], 'modloader'), ...cfEnvironments],
-              };
-            });
-            for (const p of plan) {
-              console.log(`plan ${p.file}: CurseForge ${p.cfDone ? 'exists' : 'upload ' + JSON.stringify(p.cfGameVersions)}, `
-                + `Modrinth ${p.mrDone ? 'exists' : 'upload ' + p.mrNumber}, sha1=${p.sha1}`);
-            }
-            if (dryRun) {
-              console.log('Dry run: every target resolved, nothing uploaded.');
-              return;
-            }
-
-            // ---- CurseForge first: it is the store that rejects malformed metadata.
-            for (const p of plan) {
-              if (p.cfDone) {
-                console.log('CurseForge skip (verified exists)', p.file);
-                continue;
-              }
-              const projects = [{ ...CURSEFORGE_DEPS.ras, type: 'optionalDependency' }];
-              if (p.loader === 'fabric') projects.unshift({ ...CURSEFORGE_DEPS.fabricApi, type: 'requiredDependency' });
-              const meta = {
-                changelog,
-                changelogType: 'markdown',
-                displayName: p.name,
-                gameVersions: p.cfGameVersions,
-                releaseType: 'release',
-                relations: { projects },
-              };
-              const form = new FormData();
-              form.append('metadata', JSON.stringify(meta));
-              form.append('file', new Blob([fs.readFileSync(p.jar)]), p.file);
-              const res = await fetch(`https://minecraft.curseforge.com/api/projects/${process.env.CURSEFORGE_ID}/upload-file`,
-                { method: 'POST', headers: { 'X-Api-Token': process.env.CURSEFORGE_TOKEN }, body: form });
-              const text = await res.text();
-              if (!res.ok) throw new Error('CurseForge ' + res.status + ' ' + text.slice(0, 500));
-              console.log('CurseForge OK', JSON.parse(text).id, p.name);
-            }
-
-            // ---- Modrinth
-            for (const p of plan) {
-              if (p.mrDone) {
-                console.log('Modrinth skip (verified exists)', p.mrNumber);
-                continue;
-              }
-              const dependencies = [{ project_id: MODRINTH_DEPS.ras, dependency_type: 'optional' }];
-              if (p.loader === 'fabric') dependencies.unshift({ project_id: MODRINTH_DEPS.fabricApi, dependency_type: 'required' });
-              const body = {
-                name: p.name,
-                version_number: p.mrNumber,
-                changelog,
-                dependencies,
-                game_versions: [p.gv],
-                version_type: 'release',
-                loaders: [p.loader],
-                featured: false,
-                status: 'listed',
-                project_id: process.env.MODRINTH_ID,
-                file_parts: ['file_0'],
-                primary_file: 'file_0',
-              };
-              const form = new FormData();
-              form.append('data', JSON.stringify(body));
-              form.append('file_0', new Blob([fs.readFileSync(p.jar)]), p.file);
-              const res = await fetch('https://api.modrinth.com/v2/version', {
-                method: 'POST', headers: { Authorization: process.env.MODRINTH_TOKEN }, body: form,
-              });
-              const text = await res.text();
-              if (!res.ok) throw new Error('Modrinth ' + res.status + ' ' + text.slice(0, 500));
-              console.log('Modrinth OK', JSON.parse(text).id, p.mrNumber);
-            }
-          })().catch((e) => { console.error(e); process.exit(1); });
-          NODE
+          test -n "${MODRINTH_ID:-}" && test -n "${CURSEFORGE_ID:-}"
+          node scripts/upload_platforms.mjs
