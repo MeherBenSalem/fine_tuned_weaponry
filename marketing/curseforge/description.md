@@ -155,7 +155,7 @@ Runeborn shares its progression with **RPG Attribute System**.
 | 1.20.1 | Forge, Fabric | 17 |
 
 - **Fabric** builds need **Fabric API**. Forge and NeoForge builds need nothing else.
-- **RPG Attribute System** ([CurseForge](https://www.curseforge.com/minecraft/mc-mods/remnants-rpg-stats-skills-progression), [Modrinth](https://modrinth.com/mod/remnants-rpg-stats-skills-progression)) is optional, but shrine leveling
+- **RPG Attribute System** ([CurseForge](https://www.curseforge.com/minecraft/mc-mods/remnants-rpg-stats-skills-progression)) is optional, but shrine leveling
   stays locked without it.
 - Install Runeborn on both the server and every client.
 - Runeborn 3.0 is a new mod (id `runeborn`). Worlds and items from Fine Tuned Weaponry 2.x do not carry

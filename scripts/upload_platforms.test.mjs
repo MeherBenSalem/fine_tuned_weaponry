@@ -2,7 +2,7 @@
 // Run with: node --test scripts/*.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detect, targetsFor, rows, main, MODRINTH_DEPS, CURSEFORGE_DEPS } from "./upload_platforms.mjs";
+import { detect, targetsFor, rows, main, CURSEFORGE_DEPS } from "./upload_platforms.mjs";
 
 const EIGHT = [
   "runeborn-fabric-1.20.1-3.0.2.jar",
@@ -40,7 +40,12 @@ test("--names-only checks names without tokens or network", async () => {
 });
 
 test("a real run refuses to start without its secrets", async () => {
-  await assert.rejects(main({ VERSION: "3.0.2", JAR_LIST: EIGHT.join("\n") }, []), /Missing MODRINTH_TOKEN/);
+  await assert.rejects(main({ VERSION: "3.0.2", JAR_LIST: EIGHT.join("\n") }, []), /Missing CURSEFORGE_TOKEN/);
+  // CurseForge only: CURSEFORGE_ID is required, nothing of Modrinth's is.
+  await assert.rejects(
+    main({ VERSION: "3.0.2", JAR_LIST: EIGHT.join("\n"), CURSEFORGE_TOKEN: "t", CURSEFORGE_API_KEY: "k" }, []),
+    /Missing CURSEFORGE_ID/,
+  );
 });
 
 test("CurseForge version rows: flat, wrapped or grouped", () => {
@@ -52,7 +57,6 @@ test("CurseForge version rows: flat, wrapped or grouped", () => {
 });
 
 test("dependencies: Fabric API required on Fabric, RPG Attribute System optional", () => {
-  assert.equal(MODRINTH_DEPS.fabricApi, "P7dR8mSH");
   assert.equal(typeof CURSEFORGE_DEPS.fabricApi.projectID, "number");
   assert.equal(typeof CURSEFORGE_DEPS.ras.projectID, "number");
 });
