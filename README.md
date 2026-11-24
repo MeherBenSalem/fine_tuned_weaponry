@@ -99,11 +99,10 @@ flasks and binds you there. From a shrine you can **Level Up**, **Reinforce**, *
 | 1.21.1 | NeoForge, Fabric |
 | 1.20.1 | Forge, Fabric |
 
-The Fabric builds need [Fabric API](https://modrinth.com/mod/fabric-api). Install
+The Fabric builds need [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api). Install
 [RPG Attribute System](https://github.com/MeherBenSalem/RPG-Attribute-System) for shrine leveling
-([CurseForge](https://www.curseforge.com/minecraft/mc-mods/remnants-rpg-stats-skills-progression), [Modrinth](https://modrinth.com/mod/remnants-rpg-stats-skills-progression), listed as *Remnants | RPG Stats, Skills & Progression*). It is
+([CurseForge](https://www.curseforge.com/minecraft/mc-mods/remnants-rpg-stats-skills-progression), listed as *Remnants | RPG Stats, Skills & Progression*). It is
 optional, but Runeborn's level-ups stay locked without it. Releases are published to
-[Modrinth](https://modrinth.com/mod/runeborn-soulslike-rpg-progression) and
 [CurseForge](https://www.curseforge.com/minecraft/mc-mods/runeborn-soulslike-rpg-progression).
 
 ## Configuration
@@ -167,11 +166,12 @@ To run the in-game self-test on a dedicated server, set `RUNEBORN_SELFTEST=1` an
 ### Releasing
 
 CI (`.github/workflows/ci.yml`) runs the core tests and builds all 8 jars on every push to `main` that touches the
-build. Publishing to Modrinth and CurseForge is `.github/workflows/publish.yml`, run by hand (`version`, `dry_run`) or
+build. Publishing to CurseForge is `.github/workflows/publish.yml`, run by hand (`version`, `dry_run`) or
 by a `v*.*.*` tag; it never runs on a plain push. It refuses a second release of the mod on the same day
 (Africa/Tunis), builds the jars from source, and fails unless exactly the 8 jars are found. A dry run builds and
-resolves every upload without uploading anything. It needs the secrets `MODRINTH_TOKEN`, `CURSEFORGE_TOKEN`,
-`CURSEFORGE_API_KEY` and the variables `MODRINTH_ID`, `CURSEFORGE_ID` (it falls back to this project's IDs).
+resolves every upload without uploading anything. It needs the secrets `CURSEFORGE_TOKEN` (upload token) and
+`CURSEFORGE_API_KEY` (Core API key) and the variable `CURSEFORGE_ID` (it falls back to this project's ID). NightBeam
+publishes to CurseForge only; the Modrinth page stays up but gets no new versions.
 
 ## Contributing
 
