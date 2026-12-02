@@ -13,7 +13,24 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 }
 
+// The common mixin config (runeborn.mixins.json) is shared with NeoForge, which needs no refmap, and it reaches this
+// jar through processResources, where Loom never adds a refmap entry to it. Without one, Fabric can't map the
+// LivingEntityMixin and BossOverlayAccessor targets to production names and the game crashes at launch with
+// "No refMap loaded". Name the refmap here, in the Fabric jar only.
+processResources {
+    filesMatching("${mod_id}.mixins.json") {
+        filter { String line ->
+            line.contains('"package": "io.nightbeam.runeborn.mixin",')
+                ? line + '\n  "refmap": "' + mod_id + '.refmap.json",'
+                : line
+        }
+    }
+}
+
 loom {
+    mixin {
+        defaultRefmapName.set("${mod_id}.refmap.json")
+    }
     runs {
         client {
             client()
