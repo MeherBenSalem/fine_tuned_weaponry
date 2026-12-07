@@ -69,3 +69,6 @@ output.txt
 
 # Python
 __pycache__/
+
+target/
+.idea/
