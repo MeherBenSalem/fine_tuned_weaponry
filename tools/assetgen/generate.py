@@ -6,7 +6,7 @@ Usage: python3 tools/assetgen/generate.py
 1. Compiles core and runs io.nightbeam.runeborn.core.tools.Export to get catalog.json.
 2. Writes version-independent assets to shared/src/main/resources/assets/runeborn.
 3. Writes per-version data (recipes, loot tables, tags, item definitions) to
-   versions/<mc>/common/src/generated/resources.
+   <mc>/common/src/generated/resources.
 
 Re-run after changing weapons, materials, bosses, recipes or English strings in core. Output is
 committed. Everything is generated into tools/assetgen/build/stage first and then synced, so files
@@ -402,7 +402,7 @@ def gen_version(mc, cfg, catalog):
 
 
 def version_generated_rel(mc):
-    return os.path.join('versions', mc, 'common', 'src', 'generated', 'resources')
+    return os.path.join(mc, 'common', 'src', 'generated', 'resources')
 
 
 def sync_file(src, dst):

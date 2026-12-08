@@ -1,7 +1,7 @@
 // Root aggregator for Runeborn (NightBeam convention, modelled on MeherBenSalem/Bosses and Modern-Building-Wands).
 //
 // Runeborn keeps its own layout: core/ (plain Java), shared/ (Minecraft code and assets for every version) and
-// versions/<minecraft>/ (one Gradle build per Minecraft version, each with its own wrapper, adding core/ and shared/
+// <minecraft>/ at the root (one Gradle build per Minecraft version, each with its own wrapper, adding core/ and shared/
 // as source roots). This build only drives those workspaces; it does not replace their build logic.
 //   ./gradlew buildAll      core tests, every workspace, then exactly the 8 loader jars into releases/
 //   ./gradlew build262      build one workspace (keys: 1201, 1211, 262, 263)
@@ -37,10 +37,10 @@ Properties workspaceProps(String dir) {
 
 // The 8 supported targets: 1.20.1 Fabric + Forge; 1.21.1, 26.2, 26.3 Fabric + NeoForge.
 def workspaces = [
-    '1201': [dir: 'versions/1.20.1', loaders: ['fabric', 'forge'], java: 21],
-    '1211': [dir: 'versions/1.21.1', loaders: ['fabric', 'neoforge'], java: 21],
-    '262' : [dir: 'versions/26.2', loaders: ['fabric', 'neoforge'], java: 25],
-    '263' : [dir: 'versions/26.3', loaders: ['fabric', 'neoforge'], java: 25],
+    '1201': [dir: '1.20.1', loaders: ['fabric', 'forge'], java: 21],
+    '1211': [dir: '1.21.1', loaders: ['fabric', 'neoforge'], java: 21],
+    '262' : [dir: '26.2', loaders: ['fabric', 'neoforge'], java: 25],
+    '263' : [dir: '26.3', loaders: ['fabric', 'neoforge'], java: 25],
 ]
 def javaHomes = [
     21: findProperty('java21Home') ?: System.getenv('JAVA_HOME_21_X64'),

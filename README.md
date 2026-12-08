@@ -122,7 +122,7 @@ Operators can use `/runeborn runes add|set`, `/runeborn attribute <attr> <value>
 ```
 core/       Pure Java: stats, catalog, damage math, network format, UI screens and HUD (no Minecraft)
 shared/     Gameplay on Minecraft APIs that are stable across 1.20.1 to 26.3, plus all assets
-versions/   One Gradle workspace per Minecraft version (common + loader projects, own wrapper)
+1.20.1/ 1.21.1/ 26.2/ 26.3/   One Gradle workspace per Minecraft version (common + loader projects, own wrapper)
 tools/      Asset generator (sprites, models, lang, recipes) and the core test runner
 scripts/    Target checks (check_targets.py), the same-day release guard and the upload script
 ```
@@ -136,25 +136,25 @@ These are the only supported targets (the NightBeam convention): 8 jars per rele
 
 | Minecraft | Loaders | Java | Folder |
 | --- | --- | --- | --- |
-| 1.20.1 | Forge, Fabric | 17 bytecode (build on 21) | `versions/1.20.1/{common,forge,fabric}` |
-| 1.21.1 | NeoForge, Fabric | 21 | `versions/1.21.1/{common,neoforge,fabric}` |
-| 26.2 | NeoForge, Fabric | 25 | `versions/26.2/{common,neoforge,fabric}` |
-| 26.3 | NeoForge, Fabric | 25 | `versions/26.3/{common,neoforge,fabric}` |
+| 1.20.1 | Forge, Fabric | 17 bytecode (build on 21) | `1.20.1/{common,forge,fabric}` |
+| 1.21.1 | NeoForge, Fabric | 21 | `1.21.1/{common,neoforge,fabric}` |
+| 26.2 | NeoForge, Fabric | 25 | `26.2/{common,neoforge,fabric}` |
+| 26.3 | NeoForge, Fabric | 25 | `26.3/{common,neoforge,fabric}` |
 
 ### Building
 
 ```bash
 ./gradlew buildAll                                   # core tests, every workspace, then the 8 jars into releases/
 tools/test-core.sh                                   # core unit tests only (JDK 17+; also ./gradlew testCore)
-cd versions/1.20.1 && ./gradlew :forge:build :fabric:build      # Gradle on Java 21 (Java 17 toolchain)
-cd versions/1.21.1 && ./gradlew :fabric:build :neoforge:build   # Java 21
-cd versions/26.3   && ./gradlew :fabric:build :neoforge:build   # Gradle must run on JDK 25 (the same for 26.2)
+cd 1.20.1 && ./gradlew :forge:build :fabric:build      # Gradle on Java 21 (Java 17 toolchain)
+cd 1.21.1 && ./gradlew :fabric:build :neoforge:build   # Java 21
+cd 26.3   && ./gradlew :fabric:build :neoforge:build   # Gradle must run on JDK 25 (the same for 26.2)
 python3 tools/assetgen/generate.py                   # after changing the catalog (needs Pillow)
 ```
 
 The root build hands the 26.x workspaces `JAVA_HOME_25_X64` (or `-Pjava25Home=<jdk>`) and the others
 `JAVA_HOME_21_X64` (or `-Pjava21Home=<jdk>`); without them each workspace uses the current `JAVA_HOME`.
-Jars land in `versions/<minecraft>/<loader>/build/libs/runeborn-<loader>-<minecraft>-<version>.jar`. Every
+Jars land in `<minecraft>/<loader>/build/libs/runeborn-<loader>-<minecraft>-<version>.jar`. Every
 workspace's `gradle.properties` carries the same `version=` (`./gradlew checkVersions`; set it with
 `./gradlew syncVersion -PmodVersion=x.y.z`). `python3 scripts/check_targets.py workspaces` checks the targets, the
 shared version and the metadata ranges. Release notes for a version live in `patchnotes/<version>.md`.

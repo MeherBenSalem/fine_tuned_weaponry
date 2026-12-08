@@ -1,6 +1,6 @@
 # CI for Runeborn (NightBeam convention; based on Bosses' publisher-checks.yml). Replaces build.yml.
 # Runs the core unit tests (tools/test-core.sh), builds all 8 jars (1.20.1 Fabric + Forge; 1.21.1, 26.2, 26.3
-# Fabric + NeoForge) with the root ./gradlew buildAll, checks that every workspace under versions/ has the same
+# Fabric + NeoForge) with the root ./gradlew buildAll, checks that every <minecraft>/ workspace has the same
 # version= and that the metadata ranges stay inside their Minecraft line, and runs the publisher script tests (the
 # same-day guard and the upload script's jar-name checks). It never publishes anything.
 
@@ -12,7 +12,10 @@ on:
     paths:
       - "core/**"
       - "shared/**"
-      - "versions/**"
+      - "1.20.1/**"
+      - "1.21.1/**"
+      - "26.2/**"
+      - "26.3/**"
       - "tools/test-core.sh"
       - "scripts/**"
       - "build.gradle"
@@ -30,7 +33,10 @@ on:
     paths:
       - "core/**"
       - "shared/**"
-      - "versions/**"
+      - "1.20.1/**"
+      - "1.21.1/**"
+      - "26.2/**"
+      - "26.3/**"
       - "tools/test-core.sh"
       - "scripts/**"
       - "build.gradle"
@@ -98,7 +104,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build all 8 jars (and the core tests)
         run: |
-          chmod +x gradlew tools/test-core.sh versions/1.20.1/gradlew versions/1.21.1/gradlew versions/26.2/gradlew versions/26.3/gradlew
+          chmod +x gradlew tools/test-core.sh 1.20.1/gradlew 1.21.1/gradlew 26.2/gradlew 26.3/gradlew
           ./gradlew buildAll --no-daemon
       - name: Check the 8 jars
         shell: bash
@@ -145,7 +151,7 @@ jobs:
           MC: ${{ matrix.minecraft }}
         run: |
           set -euo pipefail
-          props="versions/$MC/gradle.properties"
+          props="$MC/gradle.properties"
           loader="$(sed -n 's/^fabric_loader_version=//p' "$props")"
           api="$(sed -n 's/^fabric_version=//p' "$props")"
           java="$JAVA_HOME_21_X64/bin/java"

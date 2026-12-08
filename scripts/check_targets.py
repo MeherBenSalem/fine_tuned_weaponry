@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """NightBeam convention checks for Runeborn: exactly the 8 supported targets.
 
-Runeborn keeps its own layout: the Minecraft version workspaces live in versions/<minecraft>/, and each one's
+The Minecraft version workspaces live in <minecraft>/ at the repository root, and each one's
 common/ project adds the version-independent core/ and shared/ source roots.
 
   python3 scripts/check_targets.py workspaces
-      Every supported workspace exists under versions/ with exactly its two loaders, no out-of-convention workspace
-      is left (under versions/ or at the root), every gradle.properties has the same version=, the Minecraft ranges
+      Every supported workspace exists at the root with exactly its two loaders, no out-of-convention workspace
+      is left (and no leftover versions/ folder), every gradle.properties has the same version=, the Minecraft ranges
       stay inside their own line, and every common/ project still compiles core/ and shared/.
 
   python3 scripts/check_targets.py jars --version 3.0.2 --dir releases [--list-file jars.txt]
@@ -24,8 +24,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MOD_ID = 'runeborn'
-# Workspaces live in versions/<minecraft>/ (Runeborn layout), not at the repository root.
-WORKSPACES = 'versions'
+# Workspaces live in <minecraft>/ at the repository root (NightBeam MultiLoader layout).
+WORKSPACES = '.'
 # Minecraft folder -> its two loaders (NightBeam convention, section 1).
 TARGETS = {
     '1.20.1': ('fabric', 'forge'),
@@ -106,8 +106,8 @@ def check_workspaces(root=ROOT):
         if common_gradle.is_file():
             common = common_gradle.read_text(encoding='utf-8')
             for shared_root in ('core/src/main/java', 'shared/src/main/java', 'shared/src/main/resources'):
-                if f"'../../{shared_root}'" not in common:
-                    errors.append(f'{ws}: common/build.gradle no longer adds ../../{shared_root}')
+                if f"'../{shared_root}'" not in common:
+                    errors.append(f'{ws}: common/build.gradle no longer adds ../{shared_root}')
         else:
             errors.append(f'{ws}: missing common/build.gradle')
         for loader in loaders:
@@ -120,13 +120,11 @@ def check_workspaces(root=ROOT):
             ranges = minecraft_toml_ranges(toml.read_text(encoding='utf-8'))
             if ranges != ['${minecraft_version_range}']:
                 errors.append(f'{ws}: {toml.name} minecraft versionRange is {ranges!r}, expected the ${{minecraft_version_range}} property')
-    if base.is_dir():
-        for path in sorted(base.iterdir()):
-            if path.name not in TARGETS:
-                errors.append(f'{WORKSPACES}/{path.name}: workspace is out of convention')
     for path in sorted(root.iterdir()):
-        if path.is_dir() and re.fullmatch(r'\d+\.\d+(\.\d+)?', path.name):
-            errors.append(f'{path.name}/: version folder at the root is out of convention (workspaces live in {WORKSPACES}/)')
+        if path.is_dir() and re.fullmatch(r'\d+\.\d+(\.\d+)?', path.name) and path.name not in TARGETS:
+            errors.append(f'{path.name}/: workspace is out of convention')
+    if (root / 'versions').is_dir():
+        errors.append('versions/: workspaces now live at the repository root, not under versions/')
     if len(set(versions.values())) > 1:
         errors.append(f'workspace versions differ: {versions}')
     return errors, versions

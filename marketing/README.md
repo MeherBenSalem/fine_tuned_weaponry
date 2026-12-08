@@ -41,7 +41,7 @@ To host on CurseForge instead, upload the images to the project gallery and repl
 Every screenshot is an unedited capture of the 1.21.1 Fabric development client at 1920×1080, GUI
 scale 3, render distance 8, with software rendering and the default configuration. They come from the
 scripted showcase in
-[`versions/1.21.1/common/.../client/Showcase.java`](../versions/1.21.1/common/src/main/java/io/nightbeam/runeborn/client/Showcase.java):
+[`1.21.1/common/.../client/Showcase.java`](../1.21.1/common/src/main/java/io/nightbeam/runeborn/client/Showcase.java):
 
 - The world is a normal world with seed `runeborn`. The scene is a cherry grove clearing at
   847, 607, at time 12700 (sunset), looking west.
@@ -53,7 +53,7 @@ scripted showcase in
 
 To recapture, generate the world with the dedicated server (`level-name=showcase`,
 `level-type=minecraft:normal`, `level-seed=runeborn` in `fabric/runs/server/server.properties`), copy
-it to `fabric/runs/client/saves/showcase`, set `guiScale:3`, and run from `versions/1.21.1`:
+it to `fabric/runs/client/saves/showcase`, set `guiScale:3`, and run from `1.21.1`:
 
 ```bash
 RUNEBORN_SHOWCASE=1 ./gradlew :fabric:runClient      # full set
