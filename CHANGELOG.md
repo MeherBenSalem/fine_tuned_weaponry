@@ -1,3 +1,10 @@
+# Runeborn 3.0.4
+
+## Changed
+- **No gameplay changes.** The project now uses the NightBeam multiloader layout, so each Minecraft version
+  builds from its own folder at the root of the repository. The jars are built the same way from the same code,
+  and worlds, configs and other mods are not affected.
+
 # Runeborn 3.0.3
 
 ## Fixed
