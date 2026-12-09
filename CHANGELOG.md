@@ -1,4 +1,4 @@
-# Unreleased
+# Runeborn 3.1.0
 
 ## Added
 - **Operators can reset another player's origin by name.** `/runeborn origin reset <player>` clears that
