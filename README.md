@@ -115,7 +115,9 @@ optional, but Runeborn's level-ups stay locked without it. Releases are publishe
   bar and boss bars.
 
 Operators can use `/runeborn runes add|set`, `/runeborn attribute <attr> <value>`,
-`/runeborn origin reset`, `/runeborn summon <boss>`, `/runeborn reload` and `/runeborn info`.
+`/runeborn origin reset [player]`, `/runeborn summon <boss>`, `/runeborn reload` and `/runeborn info`.
+`/runeborn origin reset <player>` resets another online player's origin by name and opens the origin
+picker for them.
 
 ## Development
 

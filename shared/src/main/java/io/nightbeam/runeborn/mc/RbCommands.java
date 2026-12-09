@@ -18,6 +18,7 @@ import io.nightbeam.runeborn.core.stat.Attr;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -49,7 +50,11 @@ public final class RbCommands {
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(attrs, b))
                                 .then(Commands.argument("value", IntegerArgumentType.integer(Attr.MIN, Attr.MAX))
                                         .executes(RbCommands::attribute))))
-                .then(Commands.literal("origin").then(Commands.literal("reset").executes(RbCommands::resetOrigin)))
+                .then(Commands.literal("origin").then(Commands.literal("reset")
+                        .executes(ctx -> resetOrigin(ctx, self(ctx)))
+                        // An operator can reset another online player's origin by name (or selector).
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> resetOrigin(ctx, EntityArgument.getPlayer(ctx, "player"))))))
                 .then(Commands.literal("summon")
                         .then(Commands.argument("boss", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(bosses, b))
@@ -91,8 +96,7 @@ public final class RbCommands {
         return 1;
     }
 
-    private static int resetOrigin(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer p = self(ctx);
+    private static int resetOrigin(CommandContext<CommandSourceStack> ctx, ServerPlayer p) {
         PlayerData d = RbServer.data(p);
         d.origin = "";
         d.attrs = PlayerData.defaultAttrs();
@@ -100,6 +104,8 @@ public final class RbCommands {
         Players.sync(p);
         Players.send(p, io.nightbeam.runeborn.core.net.Packets.open(io.nightbeam.runeborn.core.net.Packets.Screen.ORIGIN,
                 "", "", 0, 0, 0));
+        Compat.feedback(ctx.getSource(), Component.literal("Origin reset for " + p.getName().getString()
+                + "; they can now pick a new one"));
         return 1;
     }
 

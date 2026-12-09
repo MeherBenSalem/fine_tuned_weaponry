@@ -1,3 +1,10 @@
+# Unreleased
+
+## Added
+- **Operators can reset another player's origin by name.** `/runeborn origin reset <player>` clears that
+  player's origin and attributes and opens the origin picker for them, the same as when they reset their own.
+  `/runeborn origin reset` with no name still resets your own origin. The player has to be online.
+
 # Runeborn 3.0.4
 
 ## Changed

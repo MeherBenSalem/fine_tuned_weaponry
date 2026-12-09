@@ -142,7 +142,7 @@ Runeborn shares its progression with **RPG Attribute System**.
   shrine travel and the RPG Attribute System link.
 - `config/runeborn-client.json`: HUD toggles, scale and offset, bar numbers, banners, target and
   boss bars.
-- Operator commands: `/runeborn runes`, `/runeborn attribute`, `/runeborn origin reset`,
+- Operator commands: `/runeborn runes`, `/runeborn attribute`, `/runeborn origin reset [player]`,
   `/runeborn summon`, `/runeborn reload`, `/runeborn info`.
 
 ![Downloads & Compatibility](https://raw.githubusercontent.com/MeherBenSalem/fine_tuned_weaponry/main/marketing/images/header-compatibility.png)
