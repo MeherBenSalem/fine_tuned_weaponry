@@ -97,7 +97,8 @@ public final class Combat {
     private static float melee(ServerPlayer player, LivingEntity target, float amount, ServerConfig cfg, long now) {
         ItemStack held = player.getMainHandItem();
         WeaponSpec spec = Stacks.profile(held);
-        if (spec == null || (!cfg.vanillaWeaponsScale && RbItems.weapon(held) == null)) {
+        if (spec == null || (!cfg.vanillaWeaponsScale && RbItems.weapon(held) == null
+                && !io.nightbeam.runeborn.core.weapon.WeaponScaling.listed(Stacks.itemId(held)))) {
             return amount;
         }
         PlayerData d = RbServer.data(player);

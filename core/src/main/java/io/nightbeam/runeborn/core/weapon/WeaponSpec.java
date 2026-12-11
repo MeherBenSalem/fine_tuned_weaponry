@@ -58,12 +58,24 @@ public final class WeaponSpec {
         return damage[type.ordinal()];
     }
 
+    /** Scaling coefficient, after any change in the world's weapon_scaling.json. */
     public double scaling(Attr attr) {
-        return scaling[attr.ordinal()];
+        return WeaponScaling.scaling(this, scaling)[attr.ordinal()];
     }
 
+    /** Requirement, after any change in the world's weapon_scaling.json. */
     public int requirement(Attr attr) {
-        return requirements[attr.ordinal()];
+        return WeaponScaling.requirements(this, requirements)[attr.ordinal()];
+    }
+
+    /** The catalog's own scaling, before weapon_scaling.json. */
+    double[] ownScaling() {
+        return scaling.clone();
+    }
+
+    /** The catalog's own requirements, before weapon_scaling.json. */
+    int[] ownRequirements() {
+        return requirements.clone();
     }
 
     public int status(StatusType type) {
@@ -75,7 +87,7 @@ public final class WeaponSpec {
     }
 
     public double[] scalingArray() {
-        return scaling.clone();
+        return WeaponScaling.scaling(this, scaling).clone();
     }
 
     public int[] statusArray() {

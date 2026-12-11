@@ -35,6 +35,9 @@ public final class RbServer {
         ServerConfig.INSTANCE = ConfigIO.load(Platform.configDir().resolve("runeborn-server.json"), ServerConfig.class,
                 ServerConfig::new).sanitize();
         store = new PlayerStore(s.getWorldPath(LevelResource.ROOT));
+        io.nightbeam.runeborn.core.weapon.WeaponScaling.Result scaling = io.nightbeam.runeborn.core.weapon.WeaponScaling
+                .load(s.getWorldPath(LevelResource.ROOT).resolve(io.nightbeam.runeborn.core.weapon.WeaponScaling.FOLDER));
+        Runeborn.LOG.info("Runeborn weapon scaling: {}", scaling.summary());
         ticks = 0;
         TASKS.clear();
         PENDING.clear();
@@ -50,6 +53,7 @@ public final class RbServer {
         }
         BossManager.clear();
         Status.clear();
+        io.nightbeam.runeborn.core.weapon.WeaponScaling.clear();
         SESSIONS.clear();
         TASKS.clear();
         PENDING.clear();

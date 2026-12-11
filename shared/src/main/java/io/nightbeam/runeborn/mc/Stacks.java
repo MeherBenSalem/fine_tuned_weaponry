@@ -43,6 +43,13 @@ public final class Stacks {
             return spec;
         }
         WeaponClass cls = Compat.vanillaWeaponClass(stack);
+        if (!stack.isEmpty()) {
+            WeaponSpec listed = io.nightbeam.runeborn.core.weapon.WeaponScaling.item(itemId(stack), cls,
+                    Compat.attackDamage(stack));
+            if (listed != null) {
+                return listed;
+            }
+        }
         if (cls == null) {
             return null;
         }
@@ -53,6 +60,11 @@ public final class Stacks {
         long key = Math.round(attack * 100);
         return IMPLICIT.computeIfAbsent(cls, c -> new java.util.HashMap<>())
                 .computeIfAbsent(key, k -> Weapons.vanilla(cls, attack));
+    }
+
+    /** The stack's registry id, like {@code minecraft:iron_sword}. */
+    public static String itemId(ItemStack stack) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
     private Stacks() {

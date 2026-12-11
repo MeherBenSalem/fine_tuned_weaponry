@@ -57,12 +57,63 @@ public final class CoreTests {
         run("packets", CoreTests::packets);
         run("player store", CoreTests::playerStore);
         run("config", CoreTests::config);
+        run("weapon scaling file", CoreTests::weaponScaling);
         run("generated lang", CoreTests::generatedLang);
         System.out.println((failures == 0 ? "CORE TESTS PASSED" : "CORE TESTS FAILED") + " (" + checks + " checks, "
                 + failures + " failed groups)");
         if (failures > 0) {
             System.exit(1);
         }
+    }
+
+    private static void weaponScaling() throws Exception {
+        WeaponSpec claymore = Weapons.get("highland_claymore");
+        double ownStr = claymore.scaling(Attr.STRENGTH);
+        int ownReq = claymore.requirement(Attr.STRENGTH);
+        java.nio.file.Path dir = Files.createTempDirectory("runeborn-scaling").resolve("runeborn");
+        io.nightbeam.runeborn.core.weapon.WeaponScaling.Result r = io.nightbeam.runeborn.core.weapon.WeaponScaling.load(dir);
+        check(r.weapons() == 0 && r.items() == 0 && r.problems().isEmpty(), "a new world has no changes: " + r.problems());
+        check(Files.isRegularFile(dir.resolve("weapon_scaling.json")), "an empty weapon_scaling.json is created");
+        JsonObject ref = JsonParser.parseString(Files.readString(dir.resolve("weapon_scaling_reference.json")))
+                .getAsJsonObject().getAsJsonObject("weapons");
+        check(ref.size() == Weapons.all().size(), "the reference lists every weapon");
+        check(ref.has("highland_claymore") && ref.getAsJsonObject("highland_claymore").has("scaling"),
+                "the reference shows the claymore's scaling");
+        check(claymore.scaling(Attr.STRENGTH) == ownStr, "no change leaves the claymore as it was");
+
+        Files.writeString(dir.resolve("weapon_scaling.json"), "{\"weapons\":{\"highland_claymore\":{\"scaling\":"
+                + "{\"strength\":\"S\",\"dex\":\"0.3\"},\"requirements\":{\"str\":40}},\"no_such_blade\":{}},"
+                + "\"items\":{\"examplemod:big_sword\":{\"class\":\"greatsword\",\"scaling\":{\"strength\":\"B\"},"
+                + "\"requirements\":{\"strength\":12}},\"iron_sword\":{\"scaling\":{\"faith\":\"Z\"}}}}");
+        r = io.nightbeam.runeborn.core.weapon.WeaponScaling.load(dir);
+        check(r.weapons() == 1 && r.items() == 2, "one weapon changed and two items listed: " + r.summary());
+        check(r.problems().size() == 2, "the unknown weapon and the bad grade are reported: " + r.problems());
+        check(claymore.scaling(Attr.STRENGTH) == 1.90, "the claymore now scales S with strength");
+        check(Math.abs(claymore.scaling(Attr.DEXTERITY) - 0.3) < 1e-9, "a number works as a grade");
+        check(claymore.scaling(Attr.FAITH) == 0, "attributes left out scale 0");
+        check(claymore.requirement(Attr.STRENGTH) == 40, "the claymore now needs 40 strength");
+        check(claymore.scalingArray()[Attr.STRENGTH.ordinal()] == 1.90, "the scaling array follows the change");
+        int[] attrs = new int[Attr.COUNT];
+        java.util.Arrays.fill(attrs, 30);
+        check(AttackRating.of(claymore, 0, Affinity.STANDARD, attrs).anyUnmet, "30 strength no longer meets it");
+
+        WeaponSpec big = io.nightbeam.runeborn.core.weapon.WeaponScaling.item("examplemod:big_sword", null, 9.0);
+        check(big != null && big.cls == io.nightbeam.runeborn.core.weapon.WeaponClass.GREATSWORD,
+                "a listed modded item gets its class");
+        check(big.scaling(Attr.STRENGTH) == 1.10 && big.requirement(Attr.STRENGTH) == 12,
+                "a listed modded item gets its scaling and requirements");
+        check(big.baseAttack() == 9.0, "a listed item keeps its own attack damage");
+        check(io.nightbeam.runeborn.core.weapon.WeaponScaling.listed("minecraft:iron_sword"),
+                "an id without a namespace means minecraft");
+        check(io.nightbeam.runeborn.core.weapon.WeaponScaling.item("minecraft:stick", null, 1.0) == null,
+                "unlisted items are left alone");
+
+        Files.writeString(dir.resolve("weapon_scaling.json"), "not json");
+        r = io.nightbeam.runeborn.core.weapon.WeaponScaling.load(dir);
+        check(r.weapons() == 0 && r.problems().size() == 1, "a broken file changes nothing and says so");
+        check(claymore.scaling(Attr.STRENGTH) == ownStr && claymore.requirement(Attr.STRENGTH) == ownReq,
+                "the claymore is back to its own values");
+        io.nightbeam.runeborn.core.weapon.WeaponScaling.clear();
     }
 
     private interface Group {

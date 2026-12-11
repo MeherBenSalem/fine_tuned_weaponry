@@ -124,7 +124,10 @@ public final class RbCommands {
         for (ServerPlayer p : ctx.getSource().getServer().getPlayerList().getPlayers()) {
             Players.sync(p);
         }
-        Compat.feedback(ctx.getSource(), Component.literal("Runeborn config reloaded"));
+        io.nightbeam.runeborn.core.weapon.WeaponScaling.Result scaling = io.nightbeam.runeborn.core.weapon.WeaponScaling
+                .load(ctx.getSource().getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                        .resolve(io.nightbeam.runeborn.core.weapon.WeaponScaling.FOLDER));
+        Compat.feedback(ctx.getSource(), Component.literal("Runeborn config reloaded. Weapon scaling: " + scaling.summary()));
         return 1;
     }
 

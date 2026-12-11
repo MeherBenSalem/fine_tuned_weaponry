@@ -1,3 +1,11 @@
+# Unreleased
+
+## Added
+- **Weapon scaling per world.** `<world>/runeborn/weapon_scaling_reference.json` lists every weapon, seal and staff
+  with its exact scaling and requirements. Copy entries into `weapon_scaling.json` in the same folder to change them,
+  or add other mods' weapons under `items` with their own class, scaling and requirements. `/runeborn reload`
+  applies changes without a restart.
+
 # Runeborn 3.1.0
 
 ## Added

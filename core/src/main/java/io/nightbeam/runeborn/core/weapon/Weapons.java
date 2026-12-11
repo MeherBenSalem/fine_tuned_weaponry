@@ -312,6 +312,16 @@ public final class Weapons {
         return new WeaponSpec(b);
     }
 
+    /** Profile for an item listed in the world's weapon_scaling.json. */
+    static WeaponSpec listed(String itemId, WeaponClass cls, double attackDamage, double[] scaling, int[] requirements) {
+        WeaponSpec.Builder b = new WeaponSpec.Builder("listed:" + itemId, "", cls, COMMON).phys(attackDamage)
+                .sprite("none", "none");
+        for (io.nightbeam.runeborn.core.stat.Attr a : io.nightbeam.runeborn.core.stat.Attr.ALL) {
+            b.scale(a, scaling[a.ordinal()]).req(a, requirements[a.ordinal()]);
+        }
+        return new WeaponSpec(b);
+    }
+
     private Weapons() {
     }
 }

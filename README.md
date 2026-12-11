@@ -113,6 +113,14 @@ optional, but Runeborn's level-ups stay locked without it. Releases are publishe
   `rpgLevelsPerRuneLevel` (default `1`) control the RPG Attribute System link.
 - `config/runeborn-client.json` covers HUD toggles, scale and offset, bar numbers, banners, the target
   bar and boss bars.
+- Each world has its own weapon scaling in `<world>/runeborn/`. `weapon_scaling_reference.json` lists every
+  Runeborn weapon, seal and staff with its scaling and requirements; it is rewritten at every start. Copy an entry
+  into the `weapons` block of `weapon_scaling.json` and edit it to change that weapon. The `items` block gives any
+  other item, from vanilla or another mod, a class, scaling and requirements, for example
+  `"examplemod:iron_greatsword": {"class": "greatsword", "scaling": {"strength": "B"}, "requirements": {"strength": 16}}`.
+  Grades are E, D, C, B, A, S or a number. Restart or run `/runeborn reload` to apply. Items listed there scale even
+  with `vanillaWeaponsScale` off. On a server, players' tooltips still show the weapons' usual letters; the damage
+  uses the server's values.
 
 Operators can use `/runeborn runes add|set`, `/runeborn attribute <attr> <value>`,
 `/runeborn origin reset [player]`, `/runeborn summon <boss>`, `/runeborn reload` and `/runeborn info`.

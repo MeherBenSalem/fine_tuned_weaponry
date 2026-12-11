@@ -173,7 +173,11 @@ book. It is a campfire with gold ingots, blaze powder and polished deepslate.
 title such as "Ironclad Zombie" and carries them (`eliteChance`).
 
 **Does it work with other weapon mods?** Yes. Swords, axes and tridents from other mods get scaling
-from your attributes. Turn it off with `vanillaWeaponsScale`.
+from your attributes. Turn it off with `vanillaWeaponsScale`. To give another mod's weapon its own class,
+scaling and requirements, list it in `<world>/runeborn/weapon_scaling.json`.
+
+**Can I change a weapon's scaling?** Yes, per world. `<world>/runeborn/weapon_scaling_reference.json` lists
+every weapon, seal and staff; copy an entry into `weapon_scaling.json`, edit it and run `/runeborn reload`.
 
 **Can I use it on a server?** Yes. Player data is saved per world, and every value is
 server-authoritative.
