@@ -1,4 +1,4 @@
-# Unreleased
+# Runeborn 3.2.0
 
 ## Added
 - **Weapon scaling per world.** `<world>/runeborn/weapon_scaling_reference.json` lists every weapon, seal and staff
