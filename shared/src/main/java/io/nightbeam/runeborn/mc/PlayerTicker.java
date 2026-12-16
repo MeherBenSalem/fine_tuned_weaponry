@@ -14,7 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
-/** Per-player upkeep each tick: focus and stamina recovery, lost runes, HUD refreshes. */
+/** Per-player upkeep each tick: focus and stamina recovery, equip load, lost runes, HUD refreshes. */
 public final class PlayerTicker {
     public static void tick(ServerPlayer player, long now) {
         PlayerData d = RbServer.data(player);
@@ -50,6 +50,7 @@ public final class PlayerTicker {
             Players.syncVitals(player, false);
         }
         if (now % 10 == 0) {
+            Players.applyEquipLoad(player);
             lostRunes(player, d);
             refreshTarget(player, s, now);
         }

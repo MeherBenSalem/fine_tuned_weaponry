@@ -49,6 +49,7 @@ public final class Hooks {
         Session s = RbServer.session(player);
         s.stamina = d.maxStamina();
         Players.applyAttributes(player);
+        Players.applyEquipLoad(player);
         Players.sync(player);
         Feats.join(player);
         if (!d.hasOrigin() && ServerConfig.INSTANCE.requireClassSelection) {
@@ -76,6 +77,7 @@ public final class Hooks {
         s.invulnerableUntil = 0;
         d.setFocus(d.maxFocus());
         Players.applyAttributes(player);
+        Players.applyEquipLoad(player);
         player.setHealth(player.getMaxHealth());
         Players.sync(player);
     }

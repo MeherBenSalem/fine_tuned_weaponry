@@ -18,6 +18,7 @@ import io.nightbeam.runeborn.core.player.PlayerData;
 import io.nightbeam.runeborn.core.player.PlayerStore;
 import io.nightbeam.runeborn.core.shrine.ShrineRecord;
 import io.nightbeam.runeborn.core.stat.Attr;
+import io.nightbeam.runeborn.core.stat.EquipLoad;
 import io.nightbeam.runeborn.core.stat.Leveling;
 import io.nightbeam.runeborn.core.weapon.Affinity;
 import io.nightbeam.runeborn.core.weapon.AttackRating;
@@ -57,6 +58,7 @@ public final class CoreTests {
         run("packets", CoreTests::packets);
         run("player store", CoreTests::playerStore);
         run("config", CoreTests::config);
+        run("equip load", CoreTests::equipLoad);
         run("weapon scaling file", CoreTests::weaponScaling);
         run("generated lang", CoreTests::generatedLang);
         System.out.println((failures == 0 ? "CORE TESTS PASSED" : "CORE TESTS FAILED") + " (" + checks + " checks, "
@@ -422,6 +424,27 @@ public final class CoreTests {
         ConfigIO.save(file, defaults);
         ServerConfig back = ConfigIO.load(file, ServerConfig.class, ServerConfig::new);
         check(back.levelCostMultiplier == 2.5, "config round trip");
+    }
+
+    private static void equipLoad() {
+        ServerConfig cfg = new ServerConfig();
+        check(!cfg.equipLoadEnabled, "equip load is off by default");
+        check(EquipLoad.movementPenalty(32, cfg) == 0 && EquipLoad.attackSpeedPenalty(32, cfg) == 0,
+                "no penalty while off");
+        cfg.equipLoadEnabled = true;
+        check(EquipLoad.movementPenalty(0, cfg) == 0, "no armour, no penalty");
+        check(EquipLoad.movementPenalty(15, cfg) == 0, "full iron (15) is free");
+        double diamond = EquipLoad.movementPenalty(28, cfg);
+        check(diamond > 0.05 && diamond < 0.07, "full diamond costs about 6 % speed: " + diamond);
+        check(Math.abs(EquipLoad.movementPenalty(32, cfg) - 0.08) < 1e-9, "full netherite costs the maximum");
+        check(Math.abs(EquipLoad.attackSpeedPenalty(500, cfg) - 0.08) < 1e-9, "the penalty is capped");
+        check(EquipLoad.fraction(Double.NaN, 15, 32) == 0, "NaN load counts as none");
+        check(EquipLoad.fraction(20, 15, 15) == 1, "a zero-width ramp is a step");
+        cfg.equipLoadFullLoad = 5;
+        cfg.equipLoadMaxMovementPenalty = 3;
+        cfg.sanitize();
+        check(cfg.equipLoadFullLoad >= cfg.equipLoadFreeLoad, "sanitize keeps the full load above the free load");
+        check(cfg.equipLoadMaxMovementPenalty <= 0.9, "sanitize caps the penalty below 90 %");
     }
 
     /** The committed en_us.json must match core; re-run tools/assetgen/generate.py if this fails. */

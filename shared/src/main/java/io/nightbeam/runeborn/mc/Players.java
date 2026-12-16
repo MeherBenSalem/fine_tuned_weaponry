@@ -8,6 +8,7 @@ import io.nightbeam.runeborn.core.net.Packets;
 import io.nightbeam.runeborn.core.player.PlayerData;
 import io.nightbeam.runeborn.core.player.Session;
 import io.nightbeam.runeborn.core.stat.Attr;
+import io.nightbeam.runeborn.core.stat.EquipLoad;
 import io.nightbeam.runeborn.core.stat.Stats;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,6 +20,8 @@ public final class Players {
     static final String HEALTH_ID = "player_vigor";
     static final String POISE_ID = "player_poise";
     static final String LUCK_ID = "player_discovery";
+    static final String LOAD_SPEED_ID = "equip_load_speed";
+    static final String LOAD_ATTACK_ID = "equip_load_attack_speed";
 
     public static void send(ServerPlayer player, byte[] payload) {
         Platform.send(player, payload);
@@ -56,6 +59,26 @@ public final class Players {
         Compat.setModifier(player, Fx.A.LUCK, LUCK_ID, Stats.discovery(d.effective(Attr.ARCANE)), false);
         float max = player.getMaxHealth();
         player.setHealth(Math.max(1, Math.min(max, ratio * max)));
+    }
+
+    /** Armour points plus armour toughness: what equip load weighs. */
+    public static double equipLoad(ServerPlayer player) {
+        return Compat.attrValue(player, Fx.A.ARMOR) + Compat.attrValue(player, Fx.A.ARMOR_TOUGHNESS);
+    }
+
+    /**
+     * Applies (or clears) the equip load slowdown. Both modifiers are transient with fixed ids, so they never stack,
+     * are not saved with the player and are rebuilt on the new entity after a respawn. Creative and spectator players
+     * carry no load. Cheap when nothing changed, so the ticker calls it twice a second.
+     */
+    public static void applyEquipLoad(ServerPlayer player) {
+        ServerConfig cfg = ServerConfig.INSTANCE;
+        boolean exempt = !cfg.equipLoadEnabled || player.isCreative() || player.isSpectator();
+        double load = exempt ? 0 : equipLoad(player);
+        Compat.setTransientMultiplier(player, Fx.A.MOVEMENT_SPEED, LOAD_SPEED_ID,
+                exempt ? 0 : -EquipLoad.movementPenalty(load, cfg));
+        Compat.setTransientMultiplier(player, Fx.A.ATTACK_SPEED, LOAD_ATTACK_ID,
+                exempt ? 0 : -EquipLoad.attackSpeedPenalty(load, cfg));
     }
 
     public static void message(ServerPlayer player, String key, Object... args) {

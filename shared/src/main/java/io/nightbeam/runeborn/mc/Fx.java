@@ -29,7 +29,7 @@ public final class Fx {
 
     public enum A {
         MAX_HEALTH, ATTACK_DAMAGE, ATTACK_SPEED, KNOCKBACK_RESISTANCE, LUCK, MOVEMENT_SPEED, ARMOR, SCALE,
-        ENTITY_REACH, FOLLOW_RANGE
+        ENTITY_REACH, FOLLOW_RANGE, ARMOR_TOUGHNESS
     }
 
     public static void burst(ServerLevel level, P p, Vec3 at, int count, double spread, double speed) {

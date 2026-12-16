@@ -111,6 +111,13 @@ optional, but Runeborn's level-ups stay locked without it. Releases are publishe
   drop on death, stamina, PvP damage, mob level curves per dimension, champion chance, Dusk Rider
   spawns and shrine travel. `levelUpRequiresRpgAttributeSystem` (default `true`) and
   `rpgLevelsPerRuneLevel` (default `1`) control the RPG Attribute System link.
+- **Equip load** (off by default) makes heavy armour slow you down. Set `equipLoadEnabled` to `true` in
+  `config/runeborn-server.json` to turn it on. Your load is your armour points plus armour toughness, so modded
+  armour counts too. Up to `equipLoadFreeLoad` (default `15`, a full iron set) costs nothing. Above it, movement
+  speed and attack speed drop in a straight line until `equipLoadFullLoad` (default `32`, full netherite), where
+  they reach `equipLoadMaxMovementPenalty` and `equipLoadMaxAttackSpeedPenalty` (default `0.08` each, 8 % slower).
+  Full diamond (28) costs about 6 %. Creative and spectator players carry no load. `/runeborn reload` applies
+  changes within half a second, and `/runeborn info` shows your current load and penalty while it is on.
 - `config/runeborn-client.json` covers HUD toggles, scale and offset, bar numbers, banners, the target
   bar and boss bars.
 - Each world has its own weapon scaling in `<world>/runeborn/`. `weapon_scaling_reference.json` lists every

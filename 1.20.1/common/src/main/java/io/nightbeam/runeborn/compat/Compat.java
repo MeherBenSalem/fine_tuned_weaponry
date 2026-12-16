@@ -283,6 +283,7 @@ public final class Compat {
             case SCALE -> null;
             case ENTITY_REACH -> Platform.entityReach();
             case FOLLOW_RANGE -> Attributes.FOLLOW_RANGE;
+            case ARMOR_TOUGHNESS -> Attributes.ARMOR_TOUGHNESS;
         };
     }
 
@@ -297,6 +298,29 @@ public final class Compat {
         if (amount != 0) {
             inst.addPermanentModifier(new AttributeModifier(uuid, Rb.MOD_ID + ":" + id, amount,
                     multiplyBase ? AttributeModifier.Operation.MULTIPLY_BASE : AttributeModifier.Operation.ADDITION));
+        }
+    }
+
+    /**
+     * Sets (replacing) a transient multiply-total modifier: {@code fraction} -0.08 scales the final value by 0.92.
+     * Transient modifiers are never saved with the entity, so nothing is left behind on logout, respawn or if the mod
+     * is removed. Does nothing when the same modifier is already applied (no attribute resync); 0 removes it.
+     */
+    public static void setTransientMultiplier(LivingEntity e, Fx.A a, String id, double fraction) {
+        AttributeInstance inst = instance(e, a);
+        if (inst == null) {
+            return;
+        }
+        UUID uuid = modifierId(id);
+        AttributeModifier current = inst.getModifier(uuid);
+        if (current == null ? fraction == 0
+                : current.getAmount() == fraction && current.getOperation() == AttributeModifier.Operation.MULTIPLY_TOTAL) {
+            return;
+        }
+        inst.removeModifier(uuid);
+        if (fraction != 0) {
+            inst.addTransientModifier(new AttributeModifier(uuid, Rb.MOD_ID + ":" + id, fraction,
+                    AttributeModifier.Operation.MULTIPLY_TOTAL));
         }
     }
 

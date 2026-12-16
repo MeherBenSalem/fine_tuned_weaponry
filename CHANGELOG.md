@@ -1,3 +1,10 @@
+# Unreleased
+
+## Added
+- **Equip load (off by default).** With `equipLoadEnabled` set to `true` in `config/runeborn-server.json`, armour
+  heavier than a full iron set slows movement and attack speed, up to 8 % in full netherite. The thresholds and both
+  penalties are configurable; see the README's Configuration section.
+
 # Runeborn 3.2.0
 
 ## Added

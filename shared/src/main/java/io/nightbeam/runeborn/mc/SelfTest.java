@@ -131,6 +131,15 @@ public final class SelfTest {
         Status.add(zombie, StatusType.BLEED, 10_000, boss);
         check("bleed procs", zombie.getHealth() + zombie.getAbsorptionAmount() < beforeBleed || !zombie.isAlive());
 
+        // Equip load modifiers: fixed id, no stacking, removed cleanly
+        double speed = Compat.attrValue(zombie, Fx.A.MOVEMENT_SPEED);
+        Compat.setTransientMultiplier(zombie, Fx.A.MOVEMENT_SPEED, "selftest_load", -0.1);
+        Compat.setTransientMultiplier(zombie, Fx.A.MOVEMENT_SPEED, "selftest_load", -0.1);
+        check("equip load modifier applies once", Math.abs(Compat.attrValue(zombie, Fx.A.MOVEMENT_SPEED) - speed * 0.9) < 1e-6);
+        Compat.setTransientMultiplier(zombie, Fx.A.MOVEMENT_SPEED, "selftest_load", 0);
+        check("equip load modifier removes cleanly", Math.abs(Compat.attrValue(zombie, Fx.A.MOVEMENT_SPEED) - speed) < 1e-9);
+        check("armor toughness resolves", Compat.attrValue(zombie, Fx.A.ARMOR_TOUGHNESS) >= 0);
+
         // Effects and sounds do not throw
         for (Fx.P p : Fx.P.values()) {
             Compat.particles(level, p, at.x, at.y + 1, at.z, 1, 0, 0, 0, 0);

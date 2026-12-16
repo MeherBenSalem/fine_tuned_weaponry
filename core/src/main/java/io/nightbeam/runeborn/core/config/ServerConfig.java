@@ -31,6 +31,15 @@ public final class ServerConfig {
     public double focusRegenPerSecond = 0.5;
     public double staminaRegenPerSecond = 45;
     public boolean vanillaWeaponsScale = true;
+    /**
+     * Equip load: armour points + armour toughness above {@code equipLoadFreeLoad} slow movement and attack speed,
+     * up to the maximum penalties at {@code equipLoadFullLoad}. Off by default so existing worlds don't change.
+     */
+    public boolean equipLoadEnabled = false;
+    public double equipLoadFreeLoad = 15;
+    public double equipLoadFullLoad = 32;
+    public double equipLoadMaxMovementPenalty = 0.08;
+    public double equipLoadMaxAttackSpeedPenalty = 0.08;
 
     // World
     public boolean mobLevelsEnabled = true;
@@ -68,6 +77,10 @@ public final class ServerConfig {
         duskRiderNightlyChance = clamp(duskRiderNightlyChance, 0, 1);
         healthPerLevel = clamp(healthPerLevel, 0, 10);
         damagePerLevel = clamp(damagePerLevel, 0, 10);
+        equipLoadFreeLoad = clamp(equipLoadFreeLoad, 0, 10_000);
+        equipLoadFullLoad = clamp(equipLoadFullLoad, equipLoadFreeLoad, 10_000);
+        equipLoadMaxMovementPenalty = clamp(equipLoadMaxMovementPenalty, 0, 0.9);
+        equipLoadMaxAttackSpeedPenalty = clamp(equipLoadMaxAttackSpeedPenalty, 0, 0.9);
         return this;
     }
 

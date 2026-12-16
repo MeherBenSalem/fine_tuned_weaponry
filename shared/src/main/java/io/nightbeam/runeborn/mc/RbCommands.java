@@ -138,6 +138,13 @@ public final class RbCommands {
         for (Attr a : Attr.ALL) {
             sb.append(' ').append(a.code.toUpperCase()).append(' ').append(d.attrs[a.ordinal()]);
         }
+        ServerConfig cfg = ServerConfig.INSTANCE;
+        if (cfg.equipLoadEnabled) {
+            double load = Players.equipLoad(p);
+            sb.append(String.format(java.util.Locale.ROOT, " · Equip load %.0f (-%.0f%% speed, -%.0f%% attack speed)", load,
+                    100 * io.nightbeam.runeborn.core.stat.EquipLoad.movementPenalty(load, cfg),
+                    100 * io.nightbeam.runeborn.core.stat.EquipLoad.attackSpeedPenalty(load, cfg)));
+        }
         Compat.feedback(ctx.getSource(), Component.literal(sb.toString()));
         return 1;
     }
