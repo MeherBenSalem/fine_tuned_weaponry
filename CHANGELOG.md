@@ -1,4 +1,4 @@
-# Unreleased
+# Runeborn 3.3.0
 
 ## Added
 - **Equip load (off by default).** With `equipLoadEnabled` set to `true` in `config/runeborn-server.json`, armour
