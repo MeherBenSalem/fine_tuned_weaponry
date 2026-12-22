@@ -23,6 +23,33 @@ public abstract class RbScreen {
     private record Hotspot(int x, int y, int w, int h, IntConsumer action) {
     }
 
+    /** A one-line text field. The version glue puts a vanilla one there, so typing, pasting and input methods work. */
+    public static final class TextBox {
+        public final int maxLength;
+        public String value;
+        public int x;
+        public int y;
+        public int w;
+        public int h;
+
+        public TextBox(int maxLength, String value) {
+            this.maxLength = maxLength;
+            this.value = value;
+        }
+
+        public void place(int x, int y, int w, int h) {
+            this.x = x;
+            this.y = y;
+            this.w = w;
+            this.h = h;
+        }
+    }
+
+    /** The screen's text field, or null. Asked for after {@link #init}. */
+    public TextBox textBox() {
+        return null;
+    }
+
     /** Registers a clickable region; the action receives the mouse button. */
     protected void hot(int x, int y, int w, int h, IntConsumer action) {
         hotspots.add(new Hotspot(x, y, w, h, action));

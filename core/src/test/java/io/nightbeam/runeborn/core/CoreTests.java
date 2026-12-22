@@ -16,6 +16,7 @@ import io.nightbeam.runeborn.core.net.Packets;
 import io.nightbeam.runeborn.core.origin.Origin;
 import io.nightbeam.runeborn.core.player.PlayerData;
 import io.nightbeam.runeborn.core.player.PlayerStore;
+import io.nightbeam.runeborn.core.shrine.ShrineNames;
 import io.nightbeam.runeborn.core.shrine.ShrineRecord;
 import io.nightbeam.runeborn.core.stat.Attr;
 import io.nightbeam.runeborn.core.stat.EquipLoad;
@@ -60,6 +61,8 @@ public final class CoreTests {
         run("config", CoreTests::config);
         run("equip load", CoreTests::equipLoad);
         run("weapon scaling file", CoreTests::weaponScaling);
+        run("shrine names", CoreTests::shrineNames);
+        run("map markers", io.nightbeam.runeborn.core.client.MapMarkersTest::run);
         run("generated lang", CoreTests::generatedLang);
         System.out.println((failures == 0 ? "CORE TESTS PASSED" : "CORE TESTS FAILED") + " (" + checks + " checks, "
                 + failures + " failed groups)");
@@ -132,7 +135,7 @@ public final class CoreTests {
         }
     }
 
-    private static void check(boolean condition, String message) {
+    public static void check(boolean condition, String message) {
         checks++;
         if (!condition) {
             throw new AssertionError(message);
@@ -414,6 +417,18 @@ public final class CoreTests {
         PlayerData clamped = store.get(UUID.fromString(tampered.getFileName().toString().replace(".json", "")));
         check(clamped.attrs.length == Attr.COUNT && clamped.runes == 0
                 && clamped.flaskCharges == PlayerData.MAX_FLASK_CHARGES, "sanitize clamps tampered data");
+    }
+
+    private static void shrineNames() {
+        check(ShrineNames.clean("  Home   of\tEmbers ").equals("Home of Embers"), "spaces are tidied");
+        check(ShrineNames.clean("\u00a7cRed\u0000\n\u202eName").equals("cRed Name"), "formatting and control characters go");
+        check(ShrineNames.clean(" \u00a7 ").isEmpty() && ShrineNames.clean(null).isEmpty(), "nothing left is empty");
+        check(ShrineNames.clean("\u00c9glise du feu").equals("\u00c9glise du feu"), "accents stay");
+        check(ShrineNames.clean("x".repeat(500)).length() == ShrineNames.MAX_LENGTH, "long names are cut");
+        String emoji = ShrineNames.clean("x".repeat(ShrineNames.MAX_LENGTH - 1) + "\ud83d\udd25");
+        check(emoji.length() == ShrineNames.MAX_LENGTH - 1, "a surrogate pair is never split");
+        check(Packets.ShrineAction.RENAME.ordinal() == Packets.ShrineAction.REBIRTH.ordinal() + 1,
+                "RENAME comes after the older actions, so their wire ids stay the same");
     }
 
     private static void config() throws Exception {

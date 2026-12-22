@@ -64,6 +64,7 @@ public final class ClientState {
         bosses = new ArrayList<>();
         bossChips.clear();
         pendingGain = 0;
+        MapMarkers.reset();
     }
 
     private ClientState() {

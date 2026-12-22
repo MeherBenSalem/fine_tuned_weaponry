@@ -7,6 +7,9 @@ import java.util.Locale;
  * e.g. "Weeping Birchwood Hollow" or "Shrine of the Ashen Wastes".
  */
 public final class ShrineNames {
+    /** Longest name a player can give a shrine. */
+    public static final int MAX_LENGTH = 32;
+
     private static final String[] ADJECTIVES = {
             "Weeping", "Ashen", "Forsaken", "Gilded", "Hollow", "Withered", "Silent", "Shattered", "Ember-lit",
             "Moonlit", "Sunken", "Forgotten", "Crimson", "Pale", "Thorned", "Lonely", "Ruined", "Starfallen",
@@ -26,6 +29,36 @@ public final class ShrineNames {
             return "Shrine of the " + adjective + " " + pluralize(biome);
         }
         return adjective + " " + biome + " " + place;
+    }
+
+    /**
+     * A name typed by a player, made safe to store and show: no formatting codes or control characters, single
+     * spaces, at most {@link #MAX_LENGTH} characters. Empty when nothing is left.
+     */
+    public static String clean(String typed) {
+        StringBuilder out = new StringBuilder();
+        boolean space = false;
+        for (int i = 0; typed != null && i < typed.length(); ) {
+            int c = typed.codePointAt(i);
+            i += Character.charCount(c);
+            if (Character.isWhitespace(c) || Character.isSpaceChar(c)) {
+                space = out.length() > 0;
+                continue;
+            }
+            int type = Character.getType(c);
+            if (c == '\u00a7' || type == Character.CONTROL || type == Character.FORMAT || type == Character.SURROGATE) {
+                continue;
+            }
+            if (out.length() + (space ? 1 : 0) + Character.charCount(c) > MAX_LENGTH) {
+                break;
+            }
+            if (space) {
+                out.append(' ');
+                space = false;
+            }
+            out.appendCodePoint(c);
+        }
+        return out.toString();
     }
 
     static String biomeWord(String biomeId) {

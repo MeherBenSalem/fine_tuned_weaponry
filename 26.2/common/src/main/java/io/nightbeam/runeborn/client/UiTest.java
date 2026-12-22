@@ -4,9 +4,11 @@ import io.nightbeam.runeborn.Runeborn;
 import io.nightbeam.runeborn.core.boss.Bosses;
 import io.nightbeam.runeborn.core.client.ClientNet;
 import io.nightbeam.runeborn.core.client.ClientState;
+import io.nightbeam.runeborn.core.client.MapMarkers;
 import io.nightbeam.runeborn.core.client.screen.CharacterScreen;
 import io.nightbeam.runeborn.core.client.screen.CodexScreen;
 import io.nightbeam.runeborn.core.client.screen.OriginScreen;
+import io.nightbeam.runeborn.core.client.screen.RenameScreen;
 import io.nightbeam.runeborn.core.client.screen.ShrineScreen;
 import io.nightbeam.runeborn.core.net.Packets;
 import io.nightbeam.runeborn.core.player.PlayerData;
@@ -17,6 +19,7 @@ import io.nightbeam.runeborn.mc.Players;
 import io.nightbeam.runeborn.mc.RasBridge;
 import io.nightbeam.runeborn.mc.RbItems;
 import io.nightbeam.runeborn.mc.RbServer;
+import io.nightbeam.runeborn.mc.Shrines;
 import io.nightbeam.runeborn.mc.Stacks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -28,6 +31,7 @@ import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPosition
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
@@ -46,6 +50,7 @@ import java.util.List;
 public final class UiTest {
     private static int step;
     private static int wait;
+    private static int renameWaits;
 
     public static boolean enabled() {
         return System.getenv("RUNEBORN_UITEST") != null;
@@ -179,12 +184,76 @@ public final class UiTest {
             }
             case 37 -> shot("17_codex_sovereigns");
             case 38 -> {
+                mc.gui.setScreen(null);
+                if (server != null) {
+                    server.execute(() -> kindle(server, mc.player.getUUID()));
+                }
+                wait = 60;
+            }
+            case 39 -> {
+                tab(1);
+                ShrineRecord shrine = lastShrine();
+                Runeborn.LOG.info("[uitest] kindled \"{}\" marker \"{}\"", shrine.name, MapMarkers.markerName(shrine));
+                wait = 10;
+            }
+            case 40 -> shot("18_shrine_rest");
+            case 41 -> {
+                if (mc.gui.screen() instanceof HostScreen h && h.inner() instanceof ShrineScreen s) {
+                    s.renameHere();
+                }
+                wait = 10;
+            }
+            case 42 -> {
+                shot("19_rename");
+                Runeborn.LOG.info("[uitest] rename box open");
+                wait = 20;
+            }
+            case 43 -> {
+                // The name is typed by hand or by scripts/client_test.py; goes on without one after a minute.
+                if (mc.gui.screen() instanceof HostScreen h && h.inner() instanceof RenameScreen && renameWaits++ < 60) {
+                    step--;
+                    wait = 20;
+                } else {
+                    wait = 40;
+                }
+            }
+            case 44 -> {
+                ShrineRecord shrine = lastShrine();
+                ServerPlayer p = server == null ? null : server.getPlayerList().getPlayer(mc.player.getUUID());
+                PlayerData d = p == null ? null : RbServer.data(p);
+                Runeborn.LOG.info("[uitest] renamed \"{}\" marker \"{}\" server \"{}\"", shrine.name,
+                        MapMarkers.markerName(shrine), d == null ? null : d.shrines.get(d.shrines.size() - 1).name);
+                shot("20_renamed");
+                wait = 5;
+            }
+            case 45 -> {
+                mc.gui.setScreen(null);
+                wait = 40;
+            }
+            case 46 -> shot("21_minimap");
+            case 47 -> {
                 Runeborn.LOG.info("RUNEBORN UITEST DONE");
                 mc.stop();
             }
             default -> {
             }
         }
+    }
+
+    /** Places a shrine next to the test player and uses it. */
+    private static void kindle(IntegratedServer server, java.util.UUID id) {
+        reset(server, id);
+        ServerPlayer p = server.getPlayerList().getPlayer(id);
+        if (p != null) {
+            BlockPos pos = p.blockPosition().east();
+            ((ServerLevel) p.level()).setBlockAndUpdate(pos, RbItems.shrineBlock.defaultBlockState());
+            Shrines.use(p, pos);
+        }
+    }
+
+    private static ShrineRecord lastShrine() {
+        PlayerData d = ClientState.data();
+        return d.shrines.get(d.shrines.size() - 1);
     }
 
     private static void sendToServer(byte[] payload) {

@@ -57,11 +57,12 @@ NeoForge on 1.21.1, 26.2 and 26.3**. Pair it with **[RPG Attribute System](https
 ![Rest at the shrine](https://raw.githubusercontent.com/MeherBenSalem/fine_tuned_weaponry/main/marketing/images/card-shrine.png)
 
 Craft an **Ember Shrine** (a campfire with gold ingots, blaze powder and polished deepslate) and
-kindle it. Each shrine takes a name from the land around it.
+kindle it. Each shrine takes a name from the land around it, or one you give it yourself.
 
 - **Rest** to restore HP and FP, refill your flasks and bind your respawn.
 - **Level Up, Reinforce, Infuse** and divide your **Flasks** between Ember (HP) and Azure (FP).
 - **Travel** to any shrine you have kindled.
+- With **Remnants Minimap** installed, kindled shrines are marked on your map under their names.
 - Trade at the **Merchant**, exchange **Relics** for legendary armaments, equip a **Crown Shard**, or
   use a Tear of Rebirth to reshape your build.
 

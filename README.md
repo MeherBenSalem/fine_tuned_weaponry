@@ -44,7 +44,10 @@ Minecraft **1.20.1** · **1.21.1** · **26.2** · **26.3** on Fabric, NeoForge a
 - Vanilla and modded swords, axes and tridents get implicit scaling too.
 
 ### Ember Shrines
-Craft and kindle a shrine anywhere. Each shrine gets a name drawn from its biome. Resting refills your
+Craft and kindle a shrine anywhere. Each shrine gets a name drawn from its biome, and you can give it one of
+your own under **Rest** or **Travel** (up to 32 characters, seen only by you). With
+[Remnants Minimap](https://github.com/MeherBenSalem/Minimap) installed, kindled shrines are marked on your map under
+the same name. Resting refills your
 flasks and binds you there. From a shrine you can **Level Up**, **Reinforce**, **Infuse**, upgrade your
 **Flasks**, **Travel** to any kindled shrine, trade at the **Merchant**, exchange **Relics**, equip
 **Crown Shards** and seek **Rebirth**.
@@ -119,7 +122,8 @@ optional, but Runeborn's level-ups stay locked without it. Releases are publishe
   Full diamond (28) costs about 6 %. Creative and spectator players carry no load. `/runeborn reload` applies
   changes within half a second, and `/runeborn info` shows your current load and penalty while it is on.
 - `config/runeborn-client.json` covers HUD toggles, scale and offset, bar numbers, banners, the target
-  bar and boss bars.
+  bar and boss bars. `markShrinesOnMap` (default `true`) marks kindled shrines on Remnants Minimap. Shrines kindled
+  before 3.4.0 are marked the next time you use them, and a marker you delete stays deleted.
 - Each world has its own weapon scaling in `<world>/runeborn/`. `weapon_scaling_reference.json` lists every
   Runeborn weapon, seal and staff with its scaling and requirements; it is rewritten at every start. Copy an entry
   into the `weapons` block of `weapon_scaling.json` and edit it to change that weapon. The `items` block gives any
@@ -178,7 +182,9 @@ shared version and the metadata ranges. Release notes for a version live in `pat
 
 To run the in-game self-test on a dedicated server, set `RUNEBORN_SELFTEST=1` and run
 `./gradlew :<loader>:runServer` from a workspace folder. To get a scripted UI walkthrough with screenshots, set
-`RUNEBORN_UITEST=1` and run `./gradlew :<loader>:runClient` with a world named `uitest`.
+`RUNEBORN_UITEST=1` and run `./gradlew :<loader>:runClient` with a world named `uitest`. The **Client test** workflow
+(`.github/workflows/client-test.yml`, by hand) does both on GitHub with Remnants Minimap installed, and keeps the
+screenshots.
 
 ### Releasing
 

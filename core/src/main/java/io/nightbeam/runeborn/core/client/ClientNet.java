@@ -5,6 +5,8 @@ import io.nightbeam.runeborn.core.client.screen.OriginScreen;
 import io.nightbeam.runeborn.core.client.screen.ShrineScreen;
 import io.nightbeam.runeborn.core.net.Buf;
 import io.nightbeam.runeborn.core.net.Packets;
+import io.nightbeam.runeborn.core.player.PlayerData;
+import io.nightbeam.runeborn.core.shrine.ShrineRecord;
 
 /** Applies server-to-client packets. Call on the client main thread. */
 public final class ClientNet {
@@ -17,7 +19,9 @@ public final class ClientNet {
         switch (id) {
             case Packets.SYNC -> {
                 boolean first = ClientState.view == null;
+                PlayerData before = ClientState.data();
                 ClientState.view = Packets.readSync(b);
+                MapMarkers.synced(before, ClientState.view.data);
                 if (first) {
                     ClientState.runes = ClientState.view.data.runes;
                     ClientState.shownRunes = ClientState.runes;
@@ -62,7 +66,10 @@ public final class ClientNet {
             case Packets.OPEN -> {
                 Packets.Open open = Packets.readOpen(b);
                 switch (open.screen()) {
-                    case SHRINE -> host.open(new ShrineScreen(open));
+                    case SHRINE -> {
+                        MapMarkers.used(new ShrineRecord(open.shrineName(), open.dimension(), open.x(), open.y(), open.z()));
+                        host.open(new ShrineScreen(open));
+                    }
                     case ORIGIN -> host.open(new OriginScreen());
                     case CHARACTER -> host.open(new CharacterScreen());
                 }
@@ -102,6 +109,7 @@ public final class ClientNet {
     }
 
     public static void tick() {
+        MapMarkers.tick();
         if (ClientState.view == null) {
             return;
         }

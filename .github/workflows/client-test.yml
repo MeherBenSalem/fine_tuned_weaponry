@@ -1,0 +1,89 @@
+# Plays Runeborn for real on the runner, next to Remnants Minimap built from its main branch: the in-game self-test on a
+# server, then the scripted client walkthrough, with a shrine kindled, renamed on the keyboard and followed on the map.
+# By hand only, and it never publishes anything. Forge 1.20.1 shares its code with Fabric 1.20.1; its development runs
+# can't load a released Minimap jar.
+
+name: Client test
+
+on:
+  workflow_dispatch:
+    inputs:
+      minecraft:
+        description: "Minecraft versions, comma-separated"
+        default: "1.20.1,1.21.1,26.2,26.3"
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    name: play (${{ matrix.minecraft }}, ${{ matrix.loader }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { minecraft: "1.20.1", loader: fabric }
+          - { minecraft: "1.21.1", loader: fabric }
+          - { minecraft: "1.21.1", loader: neoforge }
+          - { minecraft: "26.2", loader: fabric }
+          - { minecraft: "26.2", loader: neoforge }
+          - { minecraft: "26.3", loader: fabric }
+          - { minecraft: "26.3", loader: neoforge }
+    env:
+      MC: ${{ matrix.minecraft }}
+      LOADER: ${{ matrix.loader }}
+    steps:
+      - uses: actions/checkout@v4
+        if: contains(inputs.minecraft, matrix.minecraft)
+      - uses: actions/checkout@v4
+        if: contains(inputs.minecraft, matrix.minecraft)
+        with:
+          repository: MeherBenSalem/Minimap
+          path: minimap
+      - uses: actions/setup-java@v4
+        if: contains(inputs.minecraft, matrix.minecraft)
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+            21
+      - name: Install a virtual display
+        if: contains(inputs.minecraft, matrix.minecraft)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq xvfb openbox xdotool imagemagick libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-vulkan-drivers \
+            x11-utils libxcursor1 libxi6 libxfixes3 libxrandr2 libxss1 libxtst6 libxkbcommon0
+      - name: Build Minimap
+        if: contains(inputs.minecraft, matrix.minecraft)
+        run: |
+          case "$MC" in 26.*) export JAVA_HOME="$JAVA_HOME_25_X64" ;; esac
+          cd "minimap/$MC"
+          chmod +x gradlew
+          ./gradlew ":$LOADER:build" --no-daemon
+          cp "$LOADER"/build/libs/remnantminimaps-"$LOADER"-"$MC"-[0-9]*.jar /tmp/
+          rm -f /tmp/remnantminimaps-*-sources.jar /tmp/remnantminimaps-*-javadoc.jar
+          ls -l /tmp/remnantminimaps-*.jar
+      - name: Play
+        if: contains(inputs.minecraft, matrix.minecraft)
+        env:
+          DISPLAY: ":99"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          # 26.x opens its window through SDL, which falls back to an invisible one when an X library is missing.
+          SDL_VIDEO_DRIVER: x11
+        run: |
+          case "$MC" in 26.*) export JAVA_HOME="$JAVA_HOME_25_X64" ;; esac
+          Xvfb :99 -screen 0 1280x720x24 +extension GLX &
+          sleep 2
+          openbox &
+          sleep 1
+          chmod +x "$MC/gradlew"
+          python3 scripts/client_test.py --minecraft "$MC" --loader "$LOADER" --minimap "$(ls /tmp/remnantminimaps-*.jar)" --out shots
+      - uses: actions/upload-artifact@v4
+        if: always() && contains(inputs.minecraft, matrix.minecraft)
+        with:
+          name: play-${{ matrix.minecraft }}-${{ matrix.loader }}
+          path: shots
+          if-no-files-found: ignore

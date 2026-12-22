@@ -5,6 +5,7 @@ import io.nightbeam.runeborn.core.boss.BossSpec;
 import io.nightbeam.runeborn.core.boss.Bosses;
 import io.nightbeam.runeborn.core.client.ClientState;
 import io.nightbeam.runeborn.core.client.ItemView;
+import io.nightbeam.runeborn.core.client.MapMarkers;
 import io.nightbeam.runeborn.core.client.RbScreen;
 import io.nightbeam.runeborn.core.item.MaterialSpec;
 import io.nightbeam.runeborn.core.item.Materials;
@@ -106,9 +107,11 @@ public final class ShrineScreen extends RbScreen {
         Kit.backdrop(c);
 
         // Header: shrine name and runes held
-        c.title(shrine.shrineName().toUpperCase(), left, top - 30, Theme.GOLD_BRIGHT, 1.6f);
-        Ui.rule(c, left, top - 12, menuW + 8 + contentW, Theme.alpha(Theme.GOLD, 0.7f));
         String runes = Runes.format(d.runes);
+        String name = here(d).name.toUpperCase();
+        int room = menuW + 8 + contentW - c.textWidth(runes) - 24;
+        c.title(name, left, top - 30, Theme.GOLD_BRIGHT, Math.min(1.6f, room / (float) Math.max(1, c.titleWidth(name))));
+        Ui.rule(c, left, top - 12, menuW + 8 + contentW, Theme.alpha(Theme.GOLD, 0.7f));
         int rx = contentX + contentW;
         Ui.right(c, runes, rx, top - 26, Theme.GOLD_BRIGHT, true);
         Ui.runeGlyph(c, rx - c.textWidth(runes) - 8, top - 22);
@@ -173,6 +176,23 @@ public final class ShrineScreen extends RbScreen {
         tab = t;
         scroll = 0;
         resetPending();
+    }
+
+    /** This shrine as the player knows it now; the name the menu opened with can be out of date. */
+    private ShrineRecord here(PlayerData d) {
+        int index = d.shrineIndex(shrine.dimension(), shrine.x(), shrine.y(), shrine.z());
+        return index >= 0 && d.shrines.get(index).name != null ? d.shrines.get(index)
+                : new ShrineRecord(shrine.shrineName(), shrine.dimension(), shrine.x(), shrine.y(), shrine.z());
+    }
+
+    /** Opens the name box for a kindled shrine. */
+    private void rename(ShrineRecord which) {
+        host.open(new RenameScreen(this, which));
+    }
+
+    /** Opens the name box for this shrine. */
+    public void renameHere() {
+        rename(here(data()));
     }
 
     private int bottom() {
@@ -277,8 +297,12 @@ public final class ShrineScreen extends RbScreen {
         c.item(Rb.id("azure_flask"), x + 70, fy + 5);
         c.text(d.azureLeft + " / " + d.azureShare(), x + 90, fy + 9, Theme.TEXT, false);
         int bw = 110;
-        int bx = x + w / 2 - bw / 2;
+        int renameW = 70;
+        int bx = x + w / 2 - (bw + 6 + renameW) / 2;
         int by = bottom();
+        int renameX = bx + bw + 6;
+        Ui.button(c, renameX, by, renameW, 15, c.tr(Lang.RENAME), Ui.hit(mx, my, renameX, by, renameW, 15), true);
+        hot(renameX, by, renameW, 15, this::renameHere);
         Ui.button(c, bx, by, bw, 15, c.tr(Lang.REST_BUTTON), Ui.hit(mx, my, bx, by, bw, 15), true);
         hot(bx, by, bw, 15, () -> host.send(Packets.shrine(ShrineAction.REST, 0, 0, "")));
     }
@@ -330,9 +354,14 @@ public final class ShrineScreen extends RbScreen {
         int by = bottom();
         boolean can = travelSelected >= 0 && travelSelected < list.size();
         Ui.button(c, bx, by, bw, 15, c.tr(Lang.SHRINE_TRAVEL), Ui.hit(mx, my, bx, by, bw, 15), can);
+        int renameW = 70;
+        int renameX = bx - 6 - renameW;
+        Ui.button(c, renameX, by, renameW, 15, c.tr(Lang.RENAME), Ui.hit(mx, my, renameX, by, renameW, 15), can);
         if (can) {
             final int index = travelSelected;
+            hot(renameX, by, renameW, 15, () -> rename(list.get(index)));
             hot(bx, by, bw, 15, () -> {
+                MapMarkers.travelling(list.get(index));
                 host.send(Packets.shrine(ShrineAction.TRAVEL, index, 0, ""));
                 host.close();
             });

@@ -45,7 +45,7 @@ public final class Shrines {
         int index = d.shrineIndex(dim, pos.getX(), pos.getY(), pos.getZ());
         ShrineRecord record;
         if (index < 0) {
-            String name = ShrineNames.generate(Compat.biomeId(level, pos), dim, pos.getX(), pos.getY(), pos.getZ());
+            String name = generatedName(level, dim, pos);
             record = new ShrineRecord(name, dim, pos.getX(), pos.getY(), pos.getZ());
             d.shrines.add(record);
             Players.banner(player, Packets.Banner.SHRINE_KINDLED, Lang.en(Lang.B_KINDLED), name);
@@ -158,6 +158,7 @@ public final class Shrines {
                 d.refillFlasks();
             }
             case REBIRTH -> rebirth(player, d, attrs);
+            case RENAME -> rename(d, a, str);
         }
         Players.sync(player);
     }
@@ -194,6 +195,30 @@ public final class Shrines {
             Fx.burst(level, Fx.P.SOUL_FIRE, player, 40, 0.1);
             Fx.sound(player, Fx.S.TELEPORT, 1f, 1.2f);
         });
+    }
+
+    /** Names one of the player's kindled shrines. Names are per player; an empty one brings back the generated name. */
+    private static void rename(PlayerData d, int index, String typed) {
+        if (index < 0 || index >= d.shrines.size()) {
+            return;
+        }
+        ShrineRecord shrine = d.shrines.get(index);
+        String name = ShrineNames.clean(typed);
+        if (name.isEmpty()) {
+            ServerLevel level = Compat.level(RbServer.server(), shrine.dimension);
+            if (level == null) {
+                return;
+            }
+            name = generatedName(level, shrine.dimension, new BlockPos(shrine.x, shrine.y, shrine.z));
+        }
+        shrine.name = name;
+        if (d.rested != null && d.rested.at(shrine.dimension, shrine.x, shrine.y, shrine.z)) {
+            d.rested.name = name;
+        }
+    }
+
+    private static String generatedName(ServerLevel level, String dim, BlockPos pos) {
+        return ShrineNames.generate(Compat.biomeId(level, pos), dim, pos.getX(), pos.getY(), pos.getZ());
     }
 
     private static void upgrade(ServerPlayer player, PlayerData d, int slot, double mult) {

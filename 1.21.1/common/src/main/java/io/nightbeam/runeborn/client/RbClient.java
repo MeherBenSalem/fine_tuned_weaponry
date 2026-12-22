@@ -10,6 +10,7 @@ import io.nightbeam.runeborn.core.client.ClientState;
 import io.nightbeam.runeborn.core.client.CompanionHud;
 import io.nightbeam.runeborn.core.client.Hud;
 import io.nightbeam.runeborn.core.client.ItemView;
+import io.nightbeam.runeborn.core.client.MapMarkers;
 import io.nightbeam.runeborn.core.client.RbScreen;
 import io.nightbeam.runeborn.core.client.Tooltips;
 import io.nightbeam.runeborn.core.client.screen.CharacterScreen;
@@ -53,6 +54,9 @@ public final class RbClient {
                 ClientConfig::new);
         if (Platform.isModLoaded(RasBridge.MOD_ID)) {
             CompanionHud.rpgAttributeSystem(Platform.configDir());
+        }
+        if (Platform.isModLoaded(MapMarkers.MOD_ID)) {
+            MapMarkers.minimap(Platform.configDir());
         }
         ClientBridge.translate = key -> VanillaCanvas.translate(key);
         ClientBridge.attributes = () -> {

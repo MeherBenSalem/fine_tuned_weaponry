@@ -98,6 +98,10 @@ public final class Lang {
             "Rest by the flame. Restores health, focus and flasks, and binds your return here.");
     public static final String REST_BUTTON = k("runeborn.ui.rest.button", "Rest at Shrine");
     public static final String REST_BOUND = k("runeborn.ui.rest.bound", "You will return here when you fall.");
+    public static final String RENAME = k("runeborn.ui.rename", "Rename");
+    public static final String RENAME_TITLE = k("runeborn.ui.rename.title", "Name This Shrine");
+    public static final String RENAME_HINT = k("runeborn.ui.rename.hint",
+            "Only you see this name. Leave it empty to bring back the first one.");
     public static final String TRAVEL_EMPTY = k("runeborn.ui.travel.empty", "Kindle more shrines to travel between them.");
     public static final String TRAVEL_DISABLED = k("runeborn.ui.travel.disabled", "Fast travel is disabled on this server.");
     public static final String TRAVEL_HERE = k("runeborn.ui.travel.here", "You are here");
@@ -157,7 +161,8 @@ public final class Lang {
     public static final String CX_SHRINES = k("runeborn.codex.shrines", "Ember Shrines");
     public static final String CX_SHRINES_BODY = k("runeborn.codex.shrines.body",
             "Craft an Ember Shrine, place it and use it to kindle it. A kindled shrine takes a name from the land"
-                    + " around it and is never forgotten.\nResting at a shrine restores HP and FP, refills your flasks"
+                    + " around it and is never forgotten. Under Rest you can give it a name of your own. With Remnants"
+                    + " Minimap installed, it is marked on your map too.\nResting at a shrine restores HP and FP, refills your flasks"
                     + " and binds you to it, so you return there when you fall.\nFrom a shrine you can level up,"
                     + " reinforce and infuse armaments, divide your flasks, travel to any kindled shrine, trade with the"
                     + " merchant, exchange relics, equip crown shards and seek rebirth.");

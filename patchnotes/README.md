@@ -2,6 +2,7 @@
 
 Release notes for each version, newest first. The publish workflow uploads `patchnotes/<version>.md` as each store file's changelog.
 
+- [3.4.0](3.4.0.md)
 - [3.3.0](3.3.0.md)
 - [3.2.0](3.2.0.md)
 - [3.1.0](3.1.0.md)

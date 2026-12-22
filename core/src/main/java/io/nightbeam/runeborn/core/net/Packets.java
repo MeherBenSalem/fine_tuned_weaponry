@@ -44,7 +44,7 @@ public final class Packets {
     }
 
     public enum ShrineAction {
-        REST, TRAVEL, UPGRADE, INFUSE, BUY, EXCHANGE, EQUIP_SHARD, FLASK_SPLIT, REBIRTH
+        REST, TRAVEL, UPGRADE, INFUSE, BUY, EXCHANGE, EQUIP_SHARD, FLASK_SPLIT, REBIRTH, RENAME
     }
 
     /** Client-side effects the server asks for (screen shake, flashes). */
