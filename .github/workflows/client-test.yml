@@ -84,7 +84,7 @@ jobs:
           sleep 1
           chmod +x "$MC/gradlew"
           python3 scripts/client_test.py --minecraft "$MC" --loader "$LOADER" --minimap "$(ls /tmp/remnantminimaps-*.jar)" --out shots \
-            --fabric-loader "$(sed -n 's/^fabric_loader_version=//p' "minimap/$MC/gradle.properties")"
+            --minimap-properties "minimap/$MC/gradle.properties"
       - uses: actions/upload-artifact@v4
         if: always() && contains(inputs.minecraft, matrix.minecraft) && contains(inputs.loader, matrix.loader)
         with:

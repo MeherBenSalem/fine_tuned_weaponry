@@ -96,7 +96,7 @@ def main():
     p.add_argument("--loader", required=True)
     p.add_argument("--minimap", required=True)
     p.add_argument("--out", required=True)
-    p.add_argument("--fabric-loader", help="Fabric Loader for the client, when the Minimap jar needs a newer one than this build")
+    p.add_argument("--minimap-properties", help="Minimap's gradle.properties: the client runs on the loader versions it needs")
     a = p.parse_args()
     workspace = ROOT / a.minecraft
     out = pathlib.Path(a.out).resolve()
@@ -120,7 +120,11 @@ def main():
         shutil.copy(a.minimap, client_dir / "mods")
         (client_dir / "options.txt").write_text("onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\n"
                                                 "renderDistance:6\nguiScale:2\nsoundCategory_master:0.0\nnarrator:0\n")
-        extra = [f"-Pfabric_loader_version={a.fabric_loader}"] if a.loader == "fabric" and a.fabric_loader else []
+        extra = []
+        if a.minimap_properties:
+            for line in pathlib.Path(a.minimap_properties).read_text().splitlines():
+                if re.match(r"(fabric_loader_version|fabric_version|neoforge_version)=", line):
+                    extra.append("-P" + line.strip())
         game = Game(workspace, f":{a.loader}:runClient", out / f"{label}-client.log", extra, RUNEBORN_UITEST="1")
         game.wait(r"\[uitest\] rename box open", 1200, "walkthrough reaches the rename box")
         first = game.wait(r'\[uitest\] kindled "(.+)" marker "(.+)"', 5, "kindled shrine")
