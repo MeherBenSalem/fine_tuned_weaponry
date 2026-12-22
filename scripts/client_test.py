@@ -33,7 +33,7 @@ class Failed(Exception):
 class Game:
     """One Gradle run task, with its output in a file."""
 
-    def __init__(self, workspace, task, log, **env):
+    def __init__(self, workspace, task, log, extra=(), **env):
         self.log = log
         init = ROOT / "build" / "client-test.init.gradle"
         init.parent.mkdir(exist_ok=True)
@@ -44,7 +44,7 @@ allprojects { afterEvaluate { tasks.matching { it.name == 'runClient' && it inst
 } } }
 """)
         self.out = open(log, "w")
-        self.process = subprocess.Popen(["./gradlew", "--no-daemon", "--console=plain", "-I", str(init), task], cwd=workspace,
+        self.process = subprocess.Popen(["./gradlew", "--no-daemon", "--console=plain", "-I", str(init), *extra, task], cwd=workspace,
                                         stdout=self.out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                         env=dict(os.environ, **env), start_new_session=True)
 
@@ -96,6 +96,7 @@ def main():
     p.add_argument("--loader", required=True)
     p.add_argument("--minimap", required=True)
     p.add_argument("--out", required=True)
+    p.add_argument("--fabric-loader", help="Fabric Loader for the client, when the Minimap jar needs a newer one than this build")
     a = p.parse_args()
     workspace = ROOT / a.minecraft
     out = pathlib.Path(a.out).resolve()
@@ -119,7 +120,8 @@ def main():
         shutil.copy(a.minimap, client_dir / "mods")
         (client_dir / "options.txt").write_text("onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\n"
                                                 "renderDistance:6\nguiScale:2\nsoundCategory_master:0.0\nnarrator:0\n")
-        game = Game(workspace, f":{a.loader}:runClient", out / f"{label}-client.log", RUNEBORN_UITEST="1")
+        extra = [f"-Pfabric_loader_version={a.fabric_loader}"] if a.loader == "fabric" and a.fabric_loader else []
+        game = Game(workspace, f":{a.loader}:runClient", out / f"{label}-client.log", extra, RUNEBORN_UITEST="1")
         game.wait(r"\[uitest\] rename box open", 1200, "walkthrough reaches the rename box")
         first = game.wait(r'\[uitest\] kindled "(.+)" marker "(.+)"', 5, "kindled shrine")
         if first.group(1) != first.group(2):

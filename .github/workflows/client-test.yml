@@ -11,6 +11,9 @@ on:
       minecraft:
         description: "Minecraft versions, comma-separated"
         default: "1.20.1,1.21.1,26.2,26.3"
+      loader:
+        description: "Loaders, comma-separated"
+        default: "fabric,neoforge"
 
 permissions:
   contents: read
@@ -36,14 +39,14 @@ jobs:
       LOADER: ${{ matrix.loader }}
     steps:
       - uses: actions/checkout@v4
-        if: contains(inputs.minecraft, matrix.minecraft)
+        if: contains(inputs.minecraft, matrix.minecraft) && contains(inputs.loader, matrix.loader)
       - uses: actions/checkout@v4
-        if: contains(inputs.minecraft, matrix.minecraft)
+        if: contains(inputs.minecraft, matrix.minecraft) && contains(inputs.loader, matrix.loader)
         with:
           repository: MeherBenSalem/Minimap
           path: minimap
       - uses: actions/setup-java@v4
-        if: contains(inputs.minecraft, matrix.minecraft)
+        if: contains(inputs.minecraft, matrix.minecraft) && contains(inputs.loader, matrix.loader)
         with:
           distribution: temurin
           java-version: |
@@ -51,13 +54,13 @@ jobs:
             25
             21
       - name: Install a virtual display
-        if: contains(inputs.minecraft, matrix.minecraft)
+        if: contains(inputs.minecraft, matrix.minecraft) && contains(inputs.loader, matrix.loader)
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq xvfb openbox xdotool imagemagick libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-vulkan-drivers \
             x11-utils libxcursor1 libxi6 libxfixes3 libxrandr2 libxss1 libxtst6 libxkbcommon0
       - name: Build Minimap
-        if: contains(inputs.minecraft, matrix.minecraft)
+        if: contains(inputs.minecraft, matrix.minecraft) && contains(inputs.loader, matrix.loader)
         run: |
           case "$MC" in 26.*) export JAVA_HOME="$JAVA_HOME_25_X64" ;; esac
           cd "minimap/$MC"
@@ -67,7 +70,7 @@ jobs:
           rm -f /tmp/remnantminimaps-*-sources.jar /tmp/remnantminimaps-*-javadoc.jar
           ls -l /tmp/remnantminimaps-*.jar
       - name: Play
-        if: contains(inputs.minecraft, matrix.minecraft)
+        if: contains(inputs.minecraft, matrix.minecraft) && contains(inputs.loader, matrix.loader)
         env:
           DISPLAY: ":99"
           LIBGL_ALWAYS_SOFTWARE: "1"
@@ -80,9 +83,10 @@ jobs:
           openbox &
           sleep 1
           chmod +x "$MC/gradlew"
-          python3 scripts/client_test.py --minecraft "$MC" --loader "$LOADER" --minimap "$(ls /tmp/remnantminimaps-*.jar)" --out shots
+          python3 scripts/client_test.py --minecraft "$MC" --loader "$LOADER" --minimap "$(ls /tmp/remnantminimaps-*.jar)" --out shots \
+            --fabric-loader "$(sed -n 's/^fabric_loader_version=//p' "minimap/$MC/gradle.properties")"
       - uses: actions/upload-artifact@v4
-        if: always() && contains(inputs.minecraft, matrix.minecraft)
+        if: always() && contains(inputs.minecraft, matrix.minecraft) && contains(inputs.loader, matrix.loader)
         with:
           name: play-${{ matrix.minecraft }}-${{ matrix.loader }}
           path: shots
